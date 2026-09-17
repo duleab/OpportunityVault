@@ -2,6 +2,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Plus, Menu, Bell, Search } from 'lucide-react';
 import { useAuthStore } from '../../store/authStore';
 import { useSettingsStore } from '../../store/settingsStore';
+import { AI_PROVIDERS } from '../../utils/aiProviders';
 
 interface TopBarProps {
   onMenuClick?: () => void;
@@ -13,13 +14,9 @@ function getInitials(name?: string | null, email?: string | null): string {
   return 'U';
 }
 
-const AI_LABEL: Record<string, string> = {
-  groq:    'Groq',
-  gemini:  'Gemini',
-  mistral: 'Mistral',
-  ollama:  'Ollama',
-  zhipu:   'GLM (Z.ai)',
-};
+const AI_LABEL: Record<string, string> = Object.fromEntries(
+  AI_PROVIDERS.map((provider) => [provider.id, provider.shortLabel])
+);
 
 export function TopBar({ onMenuClick }: TopBarProps) {
   const user = useAuthStore((s) => s.user);

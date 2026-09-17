@@ -8,18 +8,23 @@ import { mistralExtractor } from './ai/mistralExtractor.js';
 import { ollamaExtractor } from './ai/ollamaExtractor.js';
 import { zhipuExtractor } from './ai/zhipuExtractor.js';
 import type { AIExtractor } from './ai/aiProvider.js';
+import { aionExtractor } from './ai/aionExtractor.js';
+import { env } from '../config/env.js';
+import { additionalExtractors } from './ai/additionalProviders.js';
 
 const VALID_TYPES = new Set<string>(Object.values(OpportunityType));
 
 const extractors: Record<string, AIExtractor> = {
+  ...additionalExtractors,
   groq: groqExtractor,
   gemini: geminiExtractor,
   mistral: mistralExtractor,
   ollama: ollamaExtractor,
   zhipu: zhipuExtractor,
+  aion: aionExtractor,
 };
 
-const FALLBACK_CHAIN = ['groq', 'zhipu', 'gemini', 'mistral', 'ollama'] as const;
+const FALLBACK_CHAIN = ['groq', 'zhipu', 'gemini', 'mistral', 'aion', 'ollama'] as const;
 
 function isValidUrl(url: string | null): boolean {
   if (!url) return false;
@@ -114,12 +119,17 @@ export async function extractWithFallback(
   let lastError: Error | null = null;
 
   for (const providerName of chain) {
+    // Aion is text-only and should only be called when a key is configured.
+    if (providerName === 'aion' && (imageBase64 || !(userApiKeys?.aion || env.aionApiKey))) continue;
     const extractor = extractors[providerName];
     if (!extractor) continue;
 
     try {
       const userApiKey = userApiKeys?.[providerName];
-      const rawArray = await extractor.extract(rawText, { imageBase64, userApiKey });
+      const rawArray = await extractor.extract(rawText, {
+        imageBase64, userApiKey,
+        userAccountId: providerName === 'cloudflare' ? userApiKeys?.cloudflareAccountId : undefined,
+      });
       
       const extractions: ExtractedData[] = [];
       const lowConfidenceFieldsList: string[][] = [];

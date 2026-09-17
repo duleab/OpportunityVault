@@ -11,11 +11,13 @@ import { env } from '../config/env.js';
 import { getProviderTestError } from '../utils/providerTestError.js';
 
 const PROVIDER_LABELS: Record<string, string> = {
-  groq: 'Groq', zhipu: 'Z.ai', gemini: 'Gemini', mistral: 'Mistral', ollama: 'Ollama',
+  groq: 'Groq', zhipu: 'Z.ai', gemini: 'Gemini', mistral: 'Mistral', aion: 'Aion Labs', ollama: 'Ollama',
+  openrouter: 'OpenRouter', llm7: 'LLM7.io', kilo: 'Kilo Code', huggingface: 'Hugging Face', cloudflare: 'Cloudflare Workers AI', cohere: 'Cohere',
 };
 
 const SERVER_API_KEYS: Record<string, string> = {
-  groq: env.groqApiKey, zhipu: env.zhipuApiKey, gemini: env.geminiApiKey, mistral: env.mistralApiKey,
+  groq: env.groqApiKey, zhipu: env.zhipuApiKey, gemini: env.geminiApiKey, mistral: env.mistralApiKey, aion: env.aionApiKey,
+  openrouter: env.openrouterApiKey, llm7: env.llm7ApiKey, kilo: env.kiloApiKey, huggingface: env.huggingfaceApiKey, cloudflare: env.cloudflareApiKey, cohere: env.cohereApiKey,
 };
 
 export const testNotification = asyncHandler(async (req: AuthRequest, res: Response) => {
@@ -102,7 +104,10 @@ export const testExtraction = asyncHandler(async (req: AuthRequest, res: Respons
   }
 
   try {
-    const extracted = await extractor.extract(text, { userApiKey });
+    const extracted = await extractor.extract(text, {
+      userApiKey,
+      userAccountId: providerName === 'cloudflare' ? userApiKeys.cloudflareAccountId : undefined,
+    });
     const processed = extracted.map((item) => postProcessExtraction(item, text));
     res.json({
       extractions: processed.map((item) => item.extracted),
@@ -111,6 +116,7 @@ export const testExtraction = asyncHandler(async (req: AuthRequest, res: Respons
       warnings: processed.map((item) => item.warning),
     });
   } catch (error) {
+    if (error instanceof AppError) throw error;
     const failure = getProviderTestError(providerLabel, error);
     throw new AppError(failure.statusCode, failure.message);
   }

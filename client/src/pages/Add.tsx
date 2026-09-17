@@ -11,14 +11,13 @@ import { ExtractionLoading } from '../components/paste/ExtractionLoading';
 import { ExtractionPreview } from '../components/paste/ExtractionPreview';
 import { PasteInput } from '../components/paste/PasteInput';
 import { DuplicateWarning, type DuplicateMatch } from '../components/ui/DuplicateWarning';
+import { AI_PROVIDERS as PROVIDER_CATALOG } from '../utils/aiProviders';
 
-const AI_PROVIDERS = [
-  { value: 'groq',    label: 'Groq',       note: 'Fastest' },
-  { value: 'zhipu',   label: 'GLM (Z.ai)', note: 'ZhipuAI' },
-  { value: 'gemini',  label: 'Gemini',     note: 'Google' },
-  { value: 'mistral', label: 'Mistral',    note: 'Open' },
-  { value: 'ollama',  label: 'Ollama',     note: 'Local' },
-];
+const AI_PROVIDERS = PROVIDER_CATALOG.map((provider) => ({
+  value: provider.id, label: provider.shortLabel,
+  note: provider.id === 'ollama' ? 'Local'
+    : ['groq', 'zhipu', 'gemini', 'mistral', 'openrouter'].includes(provider.id) ? 'Text & images' : 'Text only',
+}));
 
 
 

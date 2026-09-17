@@ -7,14 +7,7 @@ import { Button } from '../ui/Button';
 import { Eye, EyeOff } from 'lucide-react';
 import { ApiError } from '../../services/api';
 import { getProviderTestPlan } from '../../utils/providerTestPlan';
-
-const PROVIDERS = [
-  { id: 'groq',    label: 'Groq (Qwen 3.6 27B)',      desc: 'Fast • Multimodal',    keyName: 'Groq API Key', requiresKey: true },
-  { id: 'zhipu',   label: 'Z.ai GLM-4 Flash',         desc: 'ZhipuAI • Fast',       keyName: 'Zhipu API Key', requiresKey: true },
-  { id: 'gemini',  label: 'Google Gemini 3.6 Flash',  desc: 'Google • Fast',        keyName: 'Gemini API Key', requiresKey: true },
-  { id: 'mistral', label: 'Mistral Small',             desc: 'Mistral AI • Free',    keyName: 'Mistral API Key', requiresKey: true },
-  { id: 'ollama',  label: 'Ollama (Local)',             desc: 'Self-hosted • No key', keyName: '', requiresKey: false },
-];
+import { AI_PROVIDERS } from '../../utils/aiProviders';
 
 export function AIProviderSettings() {
   const { user, accessToken, updateUser } = useAuthStore();
@@ -70,10 +63,14 @@ export function AIProviderSettings() {
     }
     setTesting(true);
     try {
-      if (plan.keyToSave) {
-        const res = await patchSettings(accessToken, { apiKeys: { [selectedProvider]: plan.keyToSave } });
+      const keysToSave = {
+        ...(plan.keyToSave ? { [selectedProvider]: plan.keyToSave } : {}),
+        ...plan.additionalKeysToSave,
+      };
+      if (Object.keys(keysToSave).length) {
+        const res = await patchSettings(accessToken, { apiKeys: keysToSave });
         updateUser(res.settings);
-        setApiKeys((current) => ({ ...current, [selectedProvider]: '' }));
+        setApiKeys((current) => ({ ...current, ...Object.fromEntries(Object.keys(keysToSave).map((key) => [key, ''])) }));
       }
       await testExtraction(accessToken, selectedProvider);
       toast.success('Provider connection and extraction succeeded.');
@@ -98,7 +95,7 @@ export function AIProviderSettings() {
       </div>
 
       <div className="space-y-4">
-        {PROVIDERS.map((p) => (
+        {AI_PROVIDERS.map((p) => (
           <div
             key={p.id}
             className={`flex flex-col gap-3 rounded-lg border p-4 transition-colors ${
@@ -128,11 +125,12 @@ export function AIProviderSettings() {
 
             {p.requiresKey && (
               <div className="pl-7 pr-1 mt-2">
-                <label className="block text-xs font-medium text-gray-700 mb-1">
+                <label htmlFor={`provider-key-${p.id}`} className="block text-xs font-medium text-gray-700 mb-1">
                   {p.keyName} (Optional)
                 </label>
                 <div className="relative">
                   <input
+                    id={`provider-key-${p.id}`}
                     type={showKeys[p.id] ? 'text' : 'password'}
                     className="block w-full rounded-md border-gray-300 pr-10 text-sm shadow-sm focus:border-accent focus:ring-accent"
                     placeholder={user?.apiKeyConfigured[p.id] ? 'Key configured — enter a new value to replace' : 'Enter your API key'}
@@ -149,6 +147,17 @@ export function AIProviderSettings() {
                 </div>
                 {user?.apiKeyConfigured[p.id] && !apiKeys[p.id] && (
                   <p className="mt-1 text-xs text-emerald-600">A key is securely configured.</p>
+                )}
+                {p.id === 'cloudflare' && (
+                  <div className="mt-3">
+                    <label htmlFor="cloudflare-account-id" className="block text-xs font-medium text-gray-700 mb-1">Cloudflare Account ID</label>
+                    <input id="cloudflare-account-id" type="text"
+                      className="block w-full rounded-md border-gray-300 text-sm shadow-sm focus:border-accent focus:ring-accent"
+                      placeholder={user?.apiKeyConfigured.cloudflareAccountId ? 'Account ID configured — enter a new value to replace' : '32-character Account ID'}
+                      value={apiKeys.cloudflareAccountId || ''}
+                      onChange={(e) => handleKeyChange('cloudflareAccountId', e.target.value)} />
+                    <p className="mt-1 text-xs text-gray-500">Find it in your Cloudflare dashboard. The token must have Workers AI access.</p>
+                  </div>
                 )}
               </div>
             )}
