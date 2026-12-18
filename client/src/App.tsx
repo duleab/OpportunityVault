@@ -10,6 +10,7 @@ const Landing       = lazy(() => import('./pages/Landing').then((m) => ({ defaul
 const Login         = lazy(() => import('./pages/Login').then((m) => ({ default: m.Login })));
 const Register      = lazy(() => import('./pages/Register').then((m) => ({ default: m.Register })));
 const Dashboard     = lazy(() => import('./pages/Dashboard').then((m) => ({ default: m.Dashboard })));
+const Analyze       = lazy(() => import('./pages/Analyze').then((m) => ({ default: m.Analyze })));
 const Opportunities = lazy(() => import('./pages/Opportunities').then((m) => ({ default: m.Opportunities })));
 const Add           = lazy(() => import('./pages/Add').then((m) => ({ default: m.Add })));
 const AddManual     = lazy(() => import('./pages/AddManual').then((m) => ({ default: m.AddManual })));
@@ -50,17 +51,7 @@ export default function App() {
             <Route path="/register"  element={<Register />} />
             <Route element={<AppShell />}>
               <Route path="/dashboard"         element={<Dashboard />} />
-              <Route
-                path="/analyze"
-                element={
-                  <V2ModulePage
-                    title="AI Analyzer"
-                    description="Verify official calls, evaluate eligibility against your academic profile, and preview structured extraction."
-                    nextHref="/add"
-                    nextLabel="Open Classic AI Extractor"
-                  />
-                }
-              />
+              <Route path="/analyze"           element={<Analyze />} />
               <Route path="/opportunities"     element={<Opportunities />} />
               <Route path="/opportunities/:id" element={<Detail />} />
               <Route path="/applications"      element={<Opportunities />} />
