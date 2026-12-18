@@ -1,3 +1,4 @@
+import { useEffect, useId } from 'react';
 import { AlertTriangle, Trash2 } from 'lucide-react';
 import { Button } from './Button';
 
@@ -22,39 +23,52 @@ export function ConfirmDialog({
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
+  const titleId = useId();
+  const descId = useId();
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onCancel();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, onCancel]);
+
   if (!open) return null;
 
   const isDanger = variant === 'danger';
 
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
-      {/* Backdrop */}
       <div
-        className="absolute inset-0 bg-[#111827]/40"
+        className="absolute inset-0 bg-[#102A43]/35"
         onClick={onCancel}
         aria-hidden="true"
       />
-      {/* Dialog */}
-      <div className="relative z-10 w-full max-w-sm rounded-lg border border-[#e5e7eb] bg-white shadow-lg animate-fade-in">
+      <div
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        aria-describedby={descId}
+        className="relative z-10 w-full max-w-sm rounded-lg border border-[var(--ov-border)] bg-[var(--ov-surface)] shadow-lg animate-fade-in"
+      >
         <div className="p-6">
-          {/* Icon */}
-          <div
-            className={`mb-4 flex h-10 w-10 items-center justify-center rounded-full ${
-              isDanger ? 'bg-[#fef2f2]' : 'bg-[#fffbeb]'
-            }`}
-          >
+          <div className="mb-3 flex items-center gap-2.5">
             {isDanger ? (
-              <Trash2 className="h-5 w-5 text-[#dc2626]" />
+              <Trash2 className="h-5 w-5 shrink-0 text-[var(--ov-danger)]" aria-hidden="true" />
             ) : (
-              <AlertTriangle className="h-5 w-5 text-[#d97706]" />
+              <AlertTriangle className="h-5 w-5 shrink-0 text-[var(--ov-warning)]" aria-hidden="true" />
             )}
+            <h3 id={titleId} className="text-base font-semibold text-[var(--ov-navy)]">
+              {title}
+            </h3>
           </div>
 
-          {/* Content */}
-          <h3 className="mb-2 text-base font-semibold text-[#111827]">{title}</h3>
-          <p className="text-sm text-[#6b7280] leading-relaxed">{message}</p>
+          <p id={descId} className="text-sm text-[var(--ov-text-muted)] leading-relaxed">
+            {message}
+          </p>
 
-          {/* Actions */}
           <div className="mt-6 flex items-center justify-end gap-3">
             <Button variant="secondary" size="sm" onClick={onCancel}>
               {cancelLabel}

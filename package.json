@@ -9,11 +9,14 @@
   "scripts": {
     "dev": "concurrently \"npm run dev -w server\" \"npm run dev -w client\"",
     "build": "npm run build -w server && npm run build -w client",
-    "start": "npm run start -w server"
+    "start": "npm run start -w server",
+    "test": "vitest run --pool=threads"
   },
   "devDependencies": {
+    "@testing-library/react": "^16.3.3",
     "concurrently": "^9.1.2",
     "deepmerge-ts": "^8.0.2",
+    "jsdom": "^29.1.1",
     "vitest": "^4.1.11"
   },
   "overrides": {

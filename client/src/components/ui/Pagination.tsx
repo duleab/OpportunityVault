@@ -31,35 +31,36 @@ export function Pagination({ page, totalPages, onPageChange, total, limit, onLim
   }
 
   const btn = (isActive: boolean, disabled: boolean) =>
-    `inline-flex items-center justify-center h-8 min-w-[2rem] rounded px-2 text-sm font-medium transition-colors ${
+    `inline-flex items-center justify-center min-h-[36px] min-w-[36px] rounded px-2 text-sm font-medium transition-colors ${
       disabled
-        ? 'text-[#d1d5db] cursor-not-allowed'
+        ? 'text-[var(--ov-text-dim)] cursor-not-allowed'
         : isActive
-          ? 'bg-accent text-white'
-          : 'text-[#374151] hover:bg-[#f3f4f6]'
+          ? 'bg-[var(--ov-primary)] text-white'
+          : 'text-[var(--ov-text)] hover:bg-[var(--ov-bg)]'
     }`;
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#e5e7eb] pt-4 mt-4">
-      {/* Left: count info + rows-per-page */}
+    <nav aria-label="Pagination" className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--ov-border)] pt-4 mt-4">
       <div className="flex items-center gap-3">
-        <p className="text-sm text-[#6b7280]">
-          Showing <span className="font-medium text-[#111827]">{from}–{to}</span> of{' '}
-          <span className="font-medium text-[#111827]">{total}</span>
+        <p className="text-sm text-[var(--ov-text-muted)]">
+          Showing <span className="font-medium text-[var(--ov-navy)] font-mono tabular-nums">{from}–{to}</span> of{' '}
+          <span className="font-medium text-[var(--ov-navy)] font-mono tabular-nums">{total}</span>
         </p>
 
         {onLimitChange && (
           <div className="flex items-center gap-1.5">
-            <span className="text-xs text-[#9ca3af]">Rows:</span>
+            <span className="text-xs text-[var(--ov-text-muted)]">Rows:</span>
             <div className="flex items-center gap-0.5">
               {LIMIT_OPTIONS.map((l) => (
                 <button
                   key={l}
+                  type="button"
                   onClick={() => onLimitChange(l)}
-                  className={`inline-flex items-center justify-center h-6 min-w-[2rem] rounded px-2 text-xs font-medium transition-colors ${
+                  aria-pressed={limit === l}
+                  className={`inline-flex items-center justify-center min-h-[32px] min-w-[2rem] rounded px-2 text-xs font-medium transition-colors ${
                     limit === l
-                      ? 'bg-accent/10 text-accent font-semibold'
-                      : 'text-[#9ca3af] hover:bg-[#f3f4f6] hover:text-[#374151]'
+                      ? 'bg-[var(--ov-primary-soft)] text-[var(--ov-primary)] font-semibold'
+                      : 'text-[var(--ov-text-muted)] hover:bg-[var(--ov-bg)] hover:text-[var(--ov-navy)]'
                   }`}
                 >
                   {l}
@@ -70,24 +71,27 @@ export function Pagination({ page, totalPages, onPageChange, total, limit, onLim
         )}
       </div>
 
-      {/* Right: page controls */}
       {totalPages > 1 && (
         <div className="flex items-center gap-1">
           <button
+            type="button"
             onClick={() => onPageChange(page - 1)}
             disabled={page === 1}
+            aria-label="Previous page"
             className={btn(false, page === 1)}
           >
-            <ChevronLeft className="h-4 w-4" />
+            <ChevronLeft className="h-4 w-4" aria-hidden="true" />
           </button>
 
           {pages.map((p, i) =>
             p === '...' ? (
-              <span key={`ellipsis-${i}`} className="px-1 text-sm text-[#9ca3af]">…</span>
+              <span key={`ellipsis-${i}`} className="px-1 text-sm text-[var(--ov-text-muted)]">…</span>
             ) : (
               <button
                 key={p}
+                type="button"
                 onClick={() => onPageChange(p as number)}
+                aria-current={p === page ? 'page' : undefined}
                 className={btn(p === page, false)}
               >
                 {p}
@@ -96,14 +100,16 @@ export function Pagination({ page, totalPages, onPageChange, total, limit, onLim
           )}
 
           <button
+            type="button"
             onClick={() => onPageChange(page + 1)}
             disabled={page === totalPages}
+            aria-label="Next page"
             className={btn(false, page === totalPages)}
           >
-            <ChevronRight className="h-4 w-4" />
+            <ChevronRight className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
       )}
-    </div>
+    </nav>
   );
 }

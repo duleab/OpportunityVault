@@ -1,3 +1,4 @@
+import { useEffect, useId } from 'react';
 import { X } from 'lucide-react';
 
 interface ModalProps {
@@ -9,33 +10,47 @@ interface ModalProps {
 }
 
 export function Modal({ open, onClose, title, children, wide }: ModalProps) {
+  const titleId = useId();
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, onClose]);
+
   if (!open) return null;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      {/* Backdrop */}
       <div
-        className="absolute inset-0 bg-[#111827]/40"
+        className="absolute inset-0 bg-[#102A43]/35"
         onClick={onClose}
         aria-hidden="true"
       />
-      {/* Panel */}
       <div
-        className={`relative z-10 max-h-[90vh] overflow-y-auto rounded-lg border border-[#e5e7eb] bg-white shadow-lg animate-fade-in ${
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        className={`relative z-10 max-h-[90vh] overflow-y-auto rounded-lg border border-[var(--ov-border)] bg-[var(--ov-surface)] shadow-lg animate-fade-in ${
           wide ? 'w-full max-w-4xl' : 'w-full max-w-lg'
         }`}
       >
-        {/* Header */}
-        <div className="flex items-center justify-between border-b border-[#e5e7eb] px-6 py-4">
-          <h2 className="text-base font-semibold text-[#111827]">{title}</h2>
+        <div className="flex items-center justify-between border-b border-[var(--ov-border)] px-6 py-4">
+          <h2 id={titleId} className="text-base font-semibold text-[var(--ov-navy)]">
+            {title}
+          </h2>
           <button
+            type="button"
             onClick={onClose}
-            className="rounded p-1 text-[#9ca3af] hover:bg-[#f3f4f6] hover:text-[#374151] transition-colors"
+            aria-label="Close dialog"
+            className="rounded p-1.5 text-[var(--ov-text-muted)] hover:bg-[var(--ov-bg)] hover:text-[var(--ov-navy)] transition-colors"
           >
-            <X className="h-4 w-4" />
+            <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
-        {/* Body */}
         <div className="p-6">{children}</div>
       </div>
     </div>

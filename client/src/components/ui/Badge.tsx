@@ -7,13 +7,13 @@ interface BadgeProps {
 }
 
 const variantClasses: Record<string, string> = {
-  default: 'bg-[#f3f4f6] text-[#374151] border border-[#d1d5db]',
-  blue:    'bg-[#eff6ff] text-[#1d4ed8] border border-[#bfdbfe]',
-  green:   'bg-[#ecfdf5] text-[#065f46] border border-[#a7f3d0]',
-  red:     'bg-[#fef2f2] text-[#991b1b] border border-[#fecaca]',
-  yellow:  'bg-[#fffbeb] text-[#b45309] border border-[#fde68a]',
-  purple:  'bg-[#f5f3ff] text-[#6d28d9] border border-[#ddd6fe]',
-  gray:    'bg-[#f9fafb] text-[#6b7280] border border-[#e5e7eb]',
+  default: 'bg-[var(--ov-bg)] text-[var(--ov-text)] border border-[var(--ov-border)]',
+  blue:    'bg-[var(--ov-primary-soft)] text-[var(--ov-primary)] border border-[#BFDBFE]',
+  green:   'bg-[var(--ov-teal-soft)] text-[var(--ov-teal)] border border-[#99F6E4]',
+  red:     'bg-[#FEF2F2] text-[var(--ov-danger)] border border-[#FECACA]',
+  yellow:  'bg-[#FFFBEB] text-[var(--ov-warning)] border border-[#FDE68A]',
+  purple:  'bg-[var(--ov-bg)] text-[var(--ov-navy)] border border-[var(--ov-border)]',
+  gray:    'bg-[var(--ov-bg)] text-[var(--ov-text-muted)] border border-[var(--ov-border)]',
 };
 
 export function Badge({ children, className = '', variant = 'default' }: BadgeProps) {
