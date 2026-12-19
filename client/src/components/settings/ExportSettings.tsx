@@ -60,20 +60,21 @@ export function ExportSettings() {
         <Button variant="secondary" onClick={() => download('csv')}>Export all as CSV</Button>
         <Button variant="secondary" onClick={() => download('json')}>Export all as JSON</Button>
       </div>
-      <div className="rounded-lg border border-white/10 p-4">
-        <h4 className="mb-3 font-medium text-white">Export to Notion</h4>
+      <div className="rounded-lg border border-[var(--ov-border)] bg-[var(--ov-bg)] p-4">
+        <h4 className="mb-3 font-medium text-[var(--ov-navy)]">Export to Notion</h4>
         <div className="grid gap-3 md:grid-cols-2">
           <input
+            type="password"
             value={notionToken}
             onChange={(e) => setNotionToken(e.target.value)}
             placeholder="Notion Integration Token"
-            className="rounded-lg border border-white/10 bg-base px-3 py-2 text-sm text-white"
+            className="input-base"
           />
           <input
             value={databaseId}
             onChange={(e) => setDatabaseId(e.target.value)}
             placeholder="Database ID"
-            className="rounded-lg border border-white/10 bg-base px-3 py-2 text-sm text-white"
+            className="input-base"
           />
         </div>
         <Button className="mt-3" onClick={syncNotion} disabled={syncing}>

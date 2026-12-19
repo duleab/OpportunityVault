@@ -4,7 +4,6 @@ import { Toaster } from 'react-hot-toast';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { AppShell } from './components/layout/AppShell';
 import { LoadingState } from './components/ui/StateFeedback';
-import { V2ModulePage } from './pages/V2ModulePage';
 
 const Landing       = lazy(() => import('./pages/Landing').then((m) => ({ default: m.Landing })));
 const Login         = lazy(() => import('./pages/Login').then((m) => ({ default: m.Login })));
@@ -17,6 +16,7 @@ const Tasks         = lazy(() => import('./pages/Tasks').then((m) => ({ default:
 const Calendar      = lazy(() => import('./pages/Calendar').then((m) => ({ default: m.Calendar })));
 const Profile       = lazy(() => import('./pages/Profile').then((m) => ({ default: m.Profile })));
 const Documents     = lazy(() => import('./pages/Documents').then((m) => ({ default: m.Documents })));
+const Notifications = lazy(() => import('./pages/Notifications').then((m) => ({ default: m.Notifications })));
 const Opportunities = lazy(() => import('./pages/Opportunities').then((m) => ({ default: m.Opportunities })));
 const Add           = lazy(() => import('./pages/Add').then((m) => ({ default: m.Add })));
 const AddManual     = lazy(() => import('./pages/AddManual').then((m) => ({ default: m.AddManual })));
@@ -66,17 +66,7 @@ export default function App() {
               <Route path="/calendar"          element={<Calendar />} />
               <Route path="/profile"           element={<Profile />} />
               <Route path="/documents"         element={<Documents />} />
-              <Route
-                path="/notifications"
-                element={
-                  <V2ModulePage
-                    title="Notifications"
-                    description="Review upcoming deadline reminder schedules, ntfy.sh alerts, and dry-run delivery previews."
-                    nextHref="/settings"
-                    nextLabel="Configure Notification Channels"
-                  />
-                }
-              />
+              <Route path="/notifications"     element={<Notifications />} />
               <Route path="/add"               element={<Add />} />
               <Route path="/add/manual"        element={<AddManual />} />
               <Route path="/settings"          element={<Settings />} />

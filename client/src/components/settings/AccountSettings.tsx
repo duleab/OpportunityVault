@@ -79,15 +79,21 @@ export function AccountSettings() {
 
   // ── Delete Account ────────────────────────────────────────────
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [deletePassword, setDeletePassword] = useState('');
   const [deleting, setDeleting] = useState(false);
 
   const handleDeleteAccount = async () => {
     if (!accessToken) return;
+    if (!deletePassword) {
+      toast.error('Enter your current password to confirm account deletion');
+      return;
+    }
     setDeleting(true);
     try {
       await apiRequest('/auth/me', {
         method: 'DELETE',
         token: accessToken,
+        body: JSON.stringify({ password: deletePassword }),
       });
       await clearAuth();
       navigate('/', { replace: true });
@@ -221,7 +227,7 @@ export function AccountSettings() {
         <h2 className="mb-1 text-base font-semibold text-[#111827]">Danger Zone</h2>
         <p className="mb-4 text-sm text-[#6b7280]">Irreversible and destructive actions.</p>
 
-        <div className="danger-zone">
+        <div className="danger-zone space-y-3">
           <div className="flex items-start justify-between gap-4">
             <div>
               <p className="text-sm font-medium text-[#111827]">Delete Account</p>
@@ -233,11 +239,24 @@ export function AccountSettings() {
               variant="danger"
               size="sm"
               onClick={() => setShowDeleteDialog(true)}
-              disabled={deleting}
+              disabled={deleting || !deletePassword}
               className="shrink-0"
             >
               {deleting ? 'Deleting…' : 'Delete Account'}
             </Button>
+          </div>
+          <div>
+            <label htmlFor="delete-account-password" className="label mb-1 block">
+              Confirm Password to Delete Account
+            </label>
+            <input
+              id="delete-account-password"
+              type="password"
+              value={deletePassword}
+              onChange={(e) => setDeletePassword(e.target.value)}
+              placeholder="Enter current password"
+              className="input-base w-full max-w-sm"
+            />
           </div>
         </div>
       </section>

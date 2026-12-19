@@ -51,34 +51,37 @@ export function NotificationSettings() {
     <div className="space-y-6">
       <div className="grid gap-4 md:grid-cols-2">
         <label className="block">
-          <span className="mb-1 block text-sm text-gray-400">ntfy Topic</span>
+          <span className="mb-1 block text-sm font-medium text-[var(--ov-navy)]">ntfy Topic</span>
           <div className="flex gap-2">
             <input
               value={topic}
               onChange={(e) => setTopic(e.target.value)}
               placeholder="opportunityvault-yourname"
-              className="flex-1 rounded-lg border border-white/10 bg-base px-3 py-2 text-sm text-white"
+              className="input-base flex-1"
             />
             <Button variant="secondary" onClick={test}>Test →</Button>
           </div>
         </label>
         <div className="block">
-          <span className="mb-1 block text-sm text-gray-400">Server URL</span>
-          <div className="w-full rounded-lg border border-white/10 bg-base px-3 py-2 text-sm text-gray-400">
+          <span className="mb-1 block text-sm font-medium text-[var(--ov-navy)]">Server URL</span>
+          <div className="input-base bg-[var(--ov-bg)] text-[var(--ov-text-muted)] flex items-center">
             {NTFY_SERVER_URL}
           </div>
         </div>
       </div>
 
       <div>
-        <span className="mb-2 block text-sm text-gray-400">Notify me</span>
+        <span className="mb-2 block text-sm font-medium text-[var(--ov-navy)]">Notify me</span>
         <div className="flex flex-wrap gap-2">
           {NOTIFY_OPTIONS.map((d) => (
             <button
               key={d}
+              type="button"
               onClick={() => toggleDay(d)}
-              className={`rounded-lg px-3 py-1.5 text-sm ${
-                days.includes(d) ? 'bg-accent text-white' : 'border border-white/10 text-gray-400'
+              className={`rounded-md px-3 py-1.5 text-sm border transition-colors ${
+                days.includes(d)
+                  ? 'border-[var(--ov-primary)] bg-[var(--ov-primary)] text-white'
+                  : 'border-[var(--ov-border)] bg-[var(--ov-surface)] text-[var(--ov-text)] hover:bg-[var(--ov-bg)]'
               }`}
             >
               {d} day{d !== 1 ? 's' : ''}
@@ -87,19 +90,19 @@ export function NotificationSettings() {
         </div>
       </div>
 
-      <label className="flex items-center gap-3">
-        <input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} className="rounded" />
-        <span className="text-sm text-gray-300">Enable notifications</span>
+      <label className="flex items-center gap-3 cursor-pointer">
+        <input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} className="rounded border-[var(--ov-border-strong)]" />
+        <span className="text-sm text-[var(--ov-text)]">Enable notifications</span>
       </label>
 
       <Button onClick={save} disabled={saving}>{saving ? 'Saving...' : 'Save Settings'}</Button>
 
-      <div className="rounded-lg border border-white/10 bg-base/50 p-4 text-sm text-gray-400">
-        <h4 className="mb-2 font-medium text-white">Setup Guide</h4>
+      <div className="rounded-lg border border-[var(--ov-border)] bg-[var(--ov-bg)] p-4 text-sm text-[var(--ov-text-muted)]">
+        <h4 className="mb-2 font-medium text-[var(--ov-navy)]">Setup Guide</h4>
         <ol className="list-decimal space-y-1 pl-5">
           <li>Install ntfy app (Android/iOS)</li>
           <li>Open app → tap + → subscribe to your topic</li>
-          <li>Enter topic: <code className="font-mono text-accent">opportunityvault-yourname</code></li>
+          <li>Enter topic: <code className="font-mono text-[var(--ov-primary)]">opportunityvault-yourname</code></li>
           <li>Paste same topic above and click Test</li>
         </ol>
         <p className="mt-4 text-xs">For security, the hosted app sends notifications only through https://ntfy.sh.</p>
