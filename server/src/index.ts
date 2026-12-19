@@ -8,6 +8,7 @@ import extractRoutes from './routes/extract.routes.js';
 import opportunityRoutes from './routes/opportunity.routes.js';
 import statsRoutes from './routes/stats.routes.js';
 import notificationRoutes, { settingsRouter } from './routes/notification.routes.js';
+import v2Routes from './v2/routes/v2.routes.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { startDeadlineMonitor } from './jobs/deadlineMonitor.js';
 import { env } from './config/env.js';
@@ -36,6 +37,7 @@ app.use('/api/opportunities', opportunityRoutes);
 app.use('/api/stats', statsRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/settings', settingsRouter);
+app.use('/api/v2', v2Routes);
 
 app.use(errorHandler);
 
