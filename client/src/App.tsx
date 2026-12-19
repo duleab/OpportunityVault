@@ -14,6 +14,7 @@ const Analyze       = lazy(() => import('./pages/Analyze').then((m) => ({ defaul
 const Applications  = lazy(() => import('./pages/Applications').then((m) => ({ default: m.Applications })));
 const ApplicationDetail = lazy(() => import('./pages/ApplicationDetail').then((m) => ({ default: m.ApplicationDetail })));
 const Tasks         = lazy(() => import('./pages/Tasks').then((m) => ({ default: m.Tasks })));
+const Calendar      = lazy(() => import('./pages/Calendar').then((m) => ({ default: m.Calendar })));
 const Opportunities = lazy(() => import('./pages/Opportunities').then((m) => ({ default: m.Opportunities })));
 const Add           = lazy(() => import('./pages/Add').then((m) => ({ default: m.Add })));
 const AddManual     = lazy(() => import('./pages/AddManual').then((m) => ({ default: m.AddManual })));
@@ -60,17 +61,7 @@ export default function App() {
               <Route path="/applications"      element={<Applications />} />
               <Route path="/applications/:id"  element={<ApplicationDetail />} />
               <Route path="/tasks"             element={<Tasks />} />
-              <Route
-                path="/calendar"
-                element={
-                  <V2ModulePage
-                    title="Calendar & Deadlines"
-                    description="View verified official cutoffs and internal preparation targets with timezone clarity."
-                    nextHref="/opportunities"
-                    nextLabel="Browse Deadlines"
-                  />
-                }
-              />
+              <Route path="/calendar"          element={<Calendar />} />
               <Route
                 path="/profile"
                 element={
