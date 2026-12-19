@@ -15,6 +15,8 @@ const Applications  = lazy(() => import('./pages/Applications').then((m) => ({ d
 const ApplicationDetail = lazy(() => import('./pages/ApplicationDetail').then((m) => ({ default: m.ApplicationDetail })));
 const Tasks         = lazy(() => import('./pages/Tasks').then((m) => ({ default: m.Tasks })));
 const Calendar      = lazy(() => import('./pages/Calendar').then((m) => ({ default: m.Calendar })));
+const Profile       = lazy(() => import('./pages/Profile').then((m) => ({ default: m.Profile })));
+const Documents     = lazy(() => import('./pages/Documents').then((m) => ({ default: m.Documents })));
 const Opportunities = lazy(() => import('./pages/Opportunities').then((m) => ({ default: m.Opportunities })));
 const Add           = lazy(() => import('./pages/Add').then((m) => ({ default: m.Add })));
 const AddManual     = lazy(() => import('./pages/AddManual').then((m) => ({ default: m.AddManual })));
@@ -62,28 +64,8 @@ export default function App() {
               <Route path="/applications/:id"  element={<ApplicationDetail />} />
               <Route path="/tasks"             element={<Tasks />} />
               <Route path="/calendar"          element={<Calendar />} />
-              <Route
-                path="/profile"
-                element={
-                  <V2ModulePage
-                    title="Academic Profile"
-                    description="Maintain verified degrees, GPA, languages, publications, and eligibility facts for automated matching."
-                    nextHref="/settings"
-                    nextLabel="Open Account Settings"
-                  />
-                }
-              />
-              <Route
-                path="/documents"
-                element={
-                  <V2ModulePage
-                    title="Documents"
-                    description="Private document vault for CVs, transcripts, language certificates, and recommendation drafts."
-                    nextHref="/dashboard"
-                    nextLabel="Return to Dashboard"
-                  />
-                }
-              />
+              <Route path="/profile"           element={<Profile />} />
+              <Route path="/documents"         element={<Documents />} />
               <Route
                 path="/notifications"
                 element={
