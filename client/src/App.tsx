@@ -13,6 +13,7 @@ const Dashboard     = lazy(() => import('./pages/Dashboard').then((m) => ({ defa
 const Analyze       = lazy(() => import('./pages/Analyze').then((m) => ({ default: m.Analyze })));
 const Applications  = lazy(() => import('./pages/Applications').then((m) => ({ default: m.Applications })));
 const ApplicationDetail = lazy(() => import('./pages/ApplicationDetail').then((m) => ({ default: m.ApplicationDetail })));
+const Tasks         = lazy(() => import('./pages/Tasks').then((m) => ({ default: m.Tasks })));
 const Opportunities = lazy(() => import('./pages/Opportunities').then((m) => ({ default: m.Opportunities })));
 const Add           = lazy(() => import('./pages/Add').then((m) => ({ default: m.Add })));
 const AddManual     = lazy(() => import('./pages/AddManual').then((m) => ({ default: m.AddManual })));
@@ -58,17 +59,7 @@ export default function App() {
               <Route path="/opportunities/:id" element={<Detail />} />
               <Route path="/applications"      element={<Applications />} />
               <Route path="/applications/:id"  element={<ApplicationDetail />} />
-              <Route
-                path="/tasks"
-                element={
-                  <V2ModulePage
-                    title="Tasks"
-                    description="Track preparation checklists, recommendation letters, language proofs, and official vs. internal deadlines."
-                    nextHref="/dashboard"
-                    nextLabel="Return to Dashboard"
-                  />
-                }
-              />
+              <Route path="/tasks"             element={<Tasks />} />
               <Route
                 path="/calendar"
                 element={
