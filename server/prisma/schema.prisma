@@ -8,6 +8,8 @@ datasource db {
   directUrl = env("DIRECT_URL")
 }
 
+// ── Existing V1 Core Models (Preserved Intact) ────────────────────────────────
+
 model User {
   id               String         @id @default(cuid())
   email            String         @unique
@@ -20,8 +22,19 @@ model User {
   apiKeys          String         @default("{}")
   notifyDaysBefore String         @default("[1,3,7]")
   createdAt        DateTime       @default(now())
-  opportunities    Opportunity[]
-  refreshTokens    RefreshToken[]
+
+  opportunities           Opportunity[]
+  refreshTokens           RefreshToken[]
+  profile                 Profile?
+  documents               Document[]
+  analysisRuns            AnalysisRun[]
+  applications            Application[]
+  tasks                   Task[]
+  approvals               Approval[]
+  reminderSchedules       ReminderSchedule[]
+  notificationLogs        NotificationLog[]
+  integrationSetting      IntegrationSetting?
+  auditEvents             AuditEvent[]
 }
 
 model Opportunity {
@@ -61,6 +74,23 @@ model Opportunity {
   lastNotifiedAt    DateTime?
   createdAt         DateTime        @default(now())
   updatedAt         DateTime        @updatedAt
+
+  // Additive V2 catalog fields (nullable for existing V1 rows)
+  canonicalUrl          String?
+  callKey               String?
+  intake                String?
+  officialReference     String?
+  sourceZone            String?
+  deadlinePrecision     String?
+  publishedDeadlineText String?
+  feeEvidence           String?
+
+  sources           OpportunitySource[]
+  analysisRuns      AnalysisRun[]
+  applications      Application[]
+
+  @@index([userId, status, deadline])
+  @@index([callKey, intake])
 }
 
 enum OpportunityType {
@@ -98,4 +128,352 @@ model RefreshToken {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   token     String   @unique
   expiresAt DateTime
+}
+
+// ── V2 Multi-User Foundation Models (UUID PKs, Additive) ─────────────────────
+
+model Profile {
+  id                          String             @id @default(uuid()) @db.Uuid
+  userId                      String             @unique
+  user                        User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fullName                    String?
+  nationality                 String?
+  residenceCountry            String?
+  contactDetailsEncrypted     String?
+  preferredTimeZone           String             @default("Asia/Jakarta")
+  researchInterests           String             @default("[]")
+  technicalSkills             String             @default("[]")
+  programmingLanguages        String             @default("[]")
+  experienceSummary           String?
+  portfolioLinks              String             @default("[]")
+  referencesJson              String             @default("[]")
+  aiDocumentSharingAuthorized Boolean            @default(false)
+  confirmedForReuse           Boolean            @default(false)
+  profileVersion              Int                @default(1)
+  createdAt                   DateTime           @default(now())
+  updatedAt                   DateTime           @updatedAt
+
+  educations                  Education[]
+  publications                Publication[]
+  languageEvidences           LanguageEvidence[]
+
+  @@map("profiles")
+}
+
+model Education {
+  id                 String    @id @default(uuid()) @db.Uuid
+  profileId          String    @db.Uuid
+  profile            Profile   @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  userId             String
+  institution        String
+  degree             String
+  discipline         String?
+  graduationDate     DateTime?
+  gpa                String?
+  gradingScale       String?
+  evidenceDocumentId String?   @db.Uuid
+  evidenceTier       String    @default("User-provided statement")
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  @@index([userId])
+  @@index([profileId])
+  @@map("education")
+}
+
+model Publication {
+  id             String   @id @default(uuid()) @db.Uuid
+  profileId      String   @db.Uuid
+  profile        Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  userId         String
+  title          String
+  venue          String?
+  doi            String?
+  authorshipRole String?
+  publishedYear  Int?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([userId])
+  @@index([profileId])
+  @@map("publications")
+}
+
+model LanguageEvidence {
+  id                   String    @id @default(uuid()) @db.Uuid
+  profileId            String    @db.Uuid
+  profile              Profile   @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  userId               String
+  testName             String
+  score                String?
+  cefrLevel            String?
+  testDate             DateTime?
+  validUntil           DateTime?
+  supportingDocumentId String?   @db.Uuid
+  evidenceTier         String    @default("User-provided statement")
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  @@index([userId])
+  @@index([profileId])
+  @@map("language_evidence")
+}
+
+model Document {
+  id                       String   @id @default(uuid()) @db.Uuid
+  userId                   String
+  user                     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category                 String
+  fileName                 String
+  mimeType                 String
+  sizeBytes                Int
+  storageKey               String   @unique
+  sha256Checksum           String?
+  evidenceTier             String   @default("Uploaded supporting document")
+  aiTransmissionAuthorized Boolean  @default(false)
+  version                  Int      @default(1)
+  createdAt                DateTime @default(now())
+  updatedAt                DateTime @updatedAt
+
+  @@index([userId, category])
+  @@map("documents")
+}
+
+model OpportunitySource {
+  id               String      @id @default(uuid()) @db.Uuid
+  opportunityId    String
+  opportunity      Opportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  userId           String
+  url              String
+  sourceTitle      String?
+  retrievedAt      DateTime    @default(now())
+  verifiedAt       DateTime?
+  contentChecksum  String?
+  verificationNote String?
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+
+  @@index([opportunityId])
+  @@index([userId])
+  @@map("opportunity_sources")
+}
+
+model AnalysisRun {
+  id              String            @id @default(uuid()) @db.Uuid
+  userId          String
+  user            User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  opportunityId   String?
+  opportunity     Opportunity?      @relation(fields: [opportunityId], references: [id], onDelete: SetNull)
+  inputUrl        String?
+  requestedProvider String
+  resolvedProvider  String?
+  model           String?
+  depth           String            @default("Standard")
+  verdict         String?
+  researchFit     String?
+  stagesJson      String            @default("[]")
+  verifiedAt      DateTime?
+  estimatedCostUsd Float?
+  errorMessage    String?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  criteria        CriterionResult[]
+  approvals       Approval[]
+
+  @@index([userId, createdAt])
+  @@map("analysis_runs")
+}
+
+model CriterionResult {
+  id                    String      @id @default(uuid()) @db.Uuid
+  analysisRunId         String      @db.Uuid
+  analysisRun           AnalysisRun @relation(fields: [analysisRunId], references: [id], onDelete: Cascade)
+  userId                String
+  requirement           String
+  officialRule          String
+  matchingProfileEvidence String
+  outcome               String
+  supportingSourceUrl   String?
+  createdAt             DateTime    @default(now())
+  updatedAt             DateTime    @updatedAt
+
+  @@index([analysisRunId])
+  @@index([userId])
+  @@map("criterion_results")
+}
+
+model Application {
+  id                   String                     @id @default(uuid()) @db.Uuid
+  userId               String
+  user                 User                       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  opportunityId        String?
+  opportunity          Opportunity?               @relation(fields: [opportunityId], references: [id], onDelete: SetNull)
+  legacyApplicationId  String?                    @unique
+  officialCallKey      String
+  intake               String                     @default("default")
+  title                String
+  institution          String?
+  country              String?
+  eligibilityVerdict   String                     @default("Unverified")
+  researchFit          String                     @default("Moderate")
+  status               String                     @default("Discovered")
+  fundingSummary       String?
+  applicationFee       String?
+  officialDeadline     DateTime?
+  sourceTimeZone       String?
+  sourceSpecifiedTime  Boolean                    @default(false)
+  officialLink         String?
+  submissionConfirmed  Boolean                    @default(false)
+  submissionRef        String?
+  submittedAt          DateTime?
+  submissionPortalUrl  String?
+  notes                String?
+  createdAt            DateTime                   @default(now())
+  updatedAt            DateTime                   @updatedAt
+
+  tasks                Task[]
+  approvals            Approval[]
+  statusHistory        ApplicationStatusHistory[]
+
+  @@unique([userId, officialCallKey, intake])
+  @@index([userId, status, officialDeadline])
+  @@map("applications")
+}
+
+model Task {
+  id                  String      @id @default(uuid()) @db.Uuid
+  userId              String
+  user                User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  applicationId       String      @db.Uuid
+  application         Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  legacyTaskId        String?     @unique
+  requirementType     String
+  description         String
+  dueDate             DateTime?
+  deadlineKind        String      @default("Internal")
+  status              String      @default("Not Started")
+  priority            String      @default("Medium")
+  ownerOrContact      String?
+  supportingUrl       String?
+  completedAt         DateTime?
+  cancelledAt         DateTime?
+  remindersSuppressed Boolean     @default(false)
+  notes               String?
+  createdAt           DateTime    @default(now())
+  updatedAt           DateTime    @updatedAt
+
+  @@index([userId, status, dueDate])
+  @@index([applicationId])
+  @@map("tasks")
+}
+
+model Approval {
+  id            String       @id @default(uuid()) @db.Uuid
+  userId        String
+  user          User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  applicationId String       @db.Uuid
+  application   Application  @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  analysisRunId String?      @db.Uuid
+  analysisRun   AnalysisRun? @relation(fields: [analysisRunId], references: [id], onDelete: SetNull)
+  decision      String
+  rationale     String?
+  approvedAt    DateTime     @default(now())
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  @@index([userId, applicationId])
+  @@map("approvals")
+}
+
+model ApplicationStatusHistory {
+  id            String      @id @default(uuid()) @db.Uuid
+  applicationId String      @db.Uuid
+  application   Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  userId        String
+  fromStatus    String?
+  toStatus      String
+  note          String?
+  changedAt     DateTime    @default(now())
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  @@index([applicationId, changedAt])
+  @@index([userId])
+  @@map("application_status_history")
+}
+
+model ReminderSchedule {
+  id               String            @id @default(uuid()) @db.Uuid
+  userId           String
+  user             User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  targetType       String
+  targetId         String
+  dueDateVersion   String
+  offsetDays       Int
+  channel          String
+  scheduledFor     DateTime
+  status           String            @default("Scheduled")
+  suppressed       Boolean           @default(false)
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+
+  logs             NotificationLog[]
+
+  @@unique([userId, targetType, targetId, dueDateVersion, offsetDays, channel])
+  @@index([userId, scheduledFor, status])
+  @@map("reminder_schedules")
+}
+
+model NotificationLog {
+  id                 String           @id @default(uuid()) @db.Uuid
+  userId             String
+  user               User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  reminderScheduleId String           @db.Uuid
+  reminderSchedule   ReminderSchedule @relation(fields: [reminderScheduleId], references: [id], onDelete: Cascade)
+  channel            String
+  deliveryStatus     String
+  providerReceipt    String?
+  errorDetail        String?
+  sentAt             DateTime?
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+
+  @@index([userId, createdAt])
+  @@map("notification_logs")
+}
+
+model IntegrationSetting {
+  id                           String    @id @default(uuid()) @db.Uuid
+  userId                       String    @unique
+  user                         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  preferredTimeZone            String    @default("Asia/Jakarta")
+  telegramEnabled              Boolean   @default(false)
+  telegramChatRef              String?
+  taskReminderDays             String    @default("[10,5,3]")
+  applicationReminderDays      String    @default("[3,0]")
+  suppressCompletedOrCancelled Boolean   @default(true)
+  monthlyAiLimitUsd            Float?
+  googleSheetsSourceId         String?
+  googleSheetsLastSyncAt       DateTime?
+  createdAt                    DateTime  @default(now())
+  updatedAt                    DateTime  @updatedAt
+
+  @@map("integration_settings")
+}
+
+model AuditEvent {
+  id           String   @id @default(uuid()) @db.Uuid
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  entityType   String
+  entityId     String
+  action       String
+  metadataJson String   @default("{}")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([userId, createdAt])
+  @@index([entityType, entityId])
+  @@map("audit_events")
 }
