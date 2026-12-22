@@ -15,6 +15,14 @@ export function encryptSecretRecord(values: Record<string, string>, secret: stri
 }
 
 export function decryptSecretRecord(value: string, secret: string): Record<string, string> {
+  return tryDecryptSecretRecord(value, secret) ?? {};
+}
+
+/**
+ * Like decryptSecretRecord but returns null when the record cannot be decrypted
+ * with this secret, so callers can tell "empty" apart from "wrong key".
+ */
+export function tryDecryptSecretRecord(value: string, secret: string): Record<string, string> | null {
   if (!value) return {};
   if (!value.startsWith(`${PREFIX}:`)) {
     try {
@@ -34,7 +42,7 @@ export function decryptSecretRecord(value: string, secret: string): Record<strin
     ]).toString('utf8');
     return JSON.parse(decrypted) as Record<string, string>;
   } catch {
-    return {};
+    return null;
   }
 }
 

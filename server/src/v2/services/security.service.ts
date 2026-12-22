@@ -1,14 +1,8 @@
-import crypto from 'crypto';
 import net from 'net';
 import type { PrismaClient } from '@prisma/client';
 import { AppError } from '../../middleware/errorHandler.js';
 
-/**
- * Computes a deterministic SHA-256 digest for storing refresh tokens safely (R2).
- */
-export function hashTokenDigest(rawToken: string): string {
-  return crypto.createHash('sha256').update(rawToken).digest('hex');
-}
+export { hashTokenDigest } from '../../utils/tokenDigest.js';
 
 /**
  * Validates external URLs against SSRF targets (localhost, private ranges, link-local metadata).

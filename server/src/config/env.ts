@@ -14,6 +14,8 @@ export const env = {
   jwtRefreshSecret: process.env.JWT_REFRESH_SECRET ?? 'dev-refresh-secret-change-me',
   jwtAccessExpires: process.env.JWT_ACCESS_EXPIRES ?? '15m',
   jwtRefreshExpires: process.env.JWT_REFRESH_EXPIRES ?? '7d',
+  // Optional dedicated secret for encrypting user provider keys (falls back to JWT_REFRESH_SECRET)
+  apiKeysEncryptionSecret: process.env.API_KEYS_ENCRYPTION_SECRET ?? '',
   aiProvider: process.env.AI_PROVIDER ?? 'groq',
   groqApiKey: process.env.GROQ_API_KEY ?? '',
   geminiApiKey: process.env.GEMINI_API_KEY ?? '',

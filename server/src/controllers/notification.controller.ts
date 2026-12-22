@@ -5,7 +5,7 @@ import { getExtractor, postProcessExtraction } from '../services/extraction.serv
 import { sendTestNotification } from '../services/notification.service.js';
 import { updateUserSettings, serializeUser } from '../services/auth.service.js';
 import { prisma } from '../lib/prisma.js';
-import { decryptSecretRecord } from '../utils/secretCrypto.js';
+import { readUserApiKeys } from '../utils/apiKeyVault.js';
 import { normalizeNotificationServerUrl } from '../utils/notificationUrl.js';
 import { env } from '../config/env.js';
 import { getProviderTestError } from '../utils/providerTestError.js';
@@ -87,7 +87,7 @@ export const testExtraction = asyncHandler(async (req: AuthRequest, res: Respons
   let userApiKeys: Record<string, string> = {};
   if (user?.apiKeys) {
     try {
-      userApiKeys = decryptSecretRecord(user.apiKeys, env.jwtRefreshSecret);
+      userApiKeys = readUserApiKeys(user.apiKeys);
     } catch {
       // Ignore
     }

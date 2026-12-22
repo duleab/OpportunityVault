@@ -4,7 +4,9 @@ import crypto from 'crypto';
 import { env } from '../config/env.js';
 import { parseJsonArray, prisma, stringifyJsonArray } from '../lib/prisma.js';
 import type { AuthUser, JwtPayload } from '../types/index.js';
-import { decryptSecretRecord, encryptSecretRecord, getConfiguredSecrets } from '../utils/secretCrypto.js';
+import { getConfiguredSecrets } from '../utils/secretCrypto.js';
+import { readUserApiKeys, readUserApiKeysDetailed, writeUserApiKeys } from '../utils/apiKeyVault.js';
+import { hashTokenDigest } from '../utils/tokenDigest.js';
 
 const SALT_ROUNDS = 12;
 
@@ -36,15 +38,17 @@ export async function createRefreshToken(userId: string): Promise<string> {
   const token = crypto.randomBytes(40).toString('hex');
   const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
 
+  // Only the SHA-256 digest is stored; the raw token is returned to the client once.
   await prisma.refreshToken.create({
-    data: { userId, token, expiresAt },
+    data: { userId, token: hashTokenDigest(token), expiresAt },
   });
 
   return token;
 }
 
 export async function revokeRefreshToken(token: string): Promise<void> {
-  await prisma.refreshToken.deleteMany({ where: { token } });
+  // Matches new hashed rows and legacy rows stored before hashing was introduced.
+  await prisma.refreshToken.deleteMany({ where: { token: { in: [hashTokenDigest(token), token] } } });
 }
 
 export function serializeUser(user: {
@@ -66,7 +70,7 @@ export function serializeUser(user: {
     ntfyEnabled: user.ntfyEnabled,
     ntfyServerUrl: user.ntfyServerUrl,
     aiProvider: user.aiProvider,
-    apiKeyConfigured: getConfiguredSecrets(decryptSecretRecord(user.apiKeys, env.jwtRefreshSecret)),
+    apiKeyConfigured: getConfiguredSecrets(readUserApiKeys(user.apiKeys)),
     notifyDaysBefore: parseJsonArray<number>(user.notifyDaysBefore),
   };
 }
@@ -101,11 +105,11 @@ export async function loginUser(
   const valid = await verifyPassword(password, user.passwordHash);
   if (!valid) throw new Error('Invalid credentials');
 
-  if (user.apiKeys && !user.apiKeys.startsWith('enc:v1:')) {
-    user.apiKeys = encryptSecretRecord(
-      decryptSecretRecord(user.apiKeys, env.jwtRefreshSecret),
-      env.jwtRefreshSecret
-    );
+  // Re-encrypt legacy plaintext records, or records still encrypted with the
+  // fallback secret, using the current primary key.
+  const keyRead = readUserApiKeysDetailed(user.apiKeys);
+  if (keyRead.needsReencryption) {
+    user.apiKeys = writeUserApiKeys(keyRead.values);
     await prisma.user.update({ where: { id: user.id }, data: { apiKeys: user.apiKeys } });
   }
 
@@ -119,10 +123,17 @@ export async function loginUser(
 export async function refreshAccessToken(
   refreshToken: string
 ): Promise<{ accessToken: string; refreshToken: string; user: AuthUser }> {
-  const stored = await prisma.refreshToken.findUnique({
-    where: { token: refreshToken },
-    include: { user: true },
-  });
+  const hashed = hashTokenDigest(refreshToken);
+  const stored =
+    (await prisma.refreshToken.findUnique({
+      where: { token: hashed },
+      include: { user: true },
+    })) ??
+    // Legacy sessions created before token hashing
+    (await prisma.refreshToken.findUnique({
+      where: { token: refreshToken },
+      include: { user: true },
+    }));
 
   if (!stored || stored.expiresAt < new Date()) {
     throw new Error('Invalid refresh token');
@@ -159,13 +170,13 @@ export async function updateUserSettings(
   if (data.apiKeys) {
     const existing = await prisma.user.findUnique({ where: { id: userId }, select: { apiKeys: true } });
     const merged = {
-      ...decryptSecretRecord(existing?.apiKeys ?? '{}', env.jwtRefreshSecret),
+      ...readUserApiKeys(existing?.apiKeys ?? '{}'),
       ...data.apiKeys,
     };
     Object.keys(merged).forEach((provider) => {
       if (!merged[provider]?.trim()) delete merged[provider];
     });
-    updateData.apiKeys = encryptSecretRecord(merged, env.jwtRefreshSecret);
+    updateData.apiKeys = writeUserApiKeys(merged);
   }
 
   const user = await prisma.user.update({
