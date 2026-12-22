@@ -101,6 +101,8 @@ export interface PrivateDocumentRecord {
   versions: PrivateDocumentVersion[];
   uploadedAt: string;
   isDemo?: boolean;
+  /** True when the record is stored on the server (not only in this browser session). */
+  persisted?: boolean;
 }
 
 export const ALLOWED_DOCUMENT_MIME_TYPES = new Set([

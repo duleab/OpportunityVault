@@ -40,3 +40,14 @@ export async function fetchPrivateDocuments(token: string): Promise<PrivateDocum
     return null;
   }
 }
+
+export async function deletePrivateDocument(token: string, documentId: string): Promise<void> {
+  const res = await authenticatedFetch(`/v2/documents/${encodeURIComponent(documentId)}`, {
+    method: 'DELETE',
+    token,
+  });
+  if (!res.ok) {
+    const body = (await res.json().catch(() => ({}))) as { error?: string };
+    throw new Error(body.error ?? 'Failed to delete document');
+  }
+}

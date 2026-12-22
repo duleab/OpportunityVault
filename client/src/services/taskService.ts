@@ -47,3 +47,25 @@ export async function saveV2Task(
   const data = (await res.json()) as { task: V2TaskRecord };
   return data.task;
 }
+
+/**
+ * Persists a task status change. The returned record reflects the committed state
+ * (including reminder suppression), so the UI only updates after the server confirms.
+ */
+export async function patchV2TaskStatus(
+  token: string,
+  taskId: string,
+  status: V2TaskRecord['status']
+): Promise<V2TaskRecord> {
+  const res = await authenticatedFetch(`/v2/tasks/${encodeURIComponent(taskId)}`, {
+    method: 'PATCH',
+    token,
+    body: JSON.stringify({ status }),
+  });
+  if (!res.ok) {
+    const body = (await res.json().catch(() => ({}))) as { error?: string };
+    throw new Error(body.error ?? 'Failed to update task status');
+  }
+  const data = (await res.json()) as { task: V2TaskRecord };
+  return data.task;
+}

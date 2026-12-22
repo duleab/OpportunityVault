@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { Lock, Trash2 } from 'lucide-react';
 import { useAuthStore } from '../store/authStore';
-import { fetchPrivateDocuments } from '../services/profileDocumentService';
+import { deletePrivateDocument, fetchPrivateDocuments } from '../services/profileDocumentService';
 import {
   DOCUMENT_CATEGORIES,
   validatePrivateDocumentUpload,
@@ -116,10 +116,19 @@ export function Documents() {
     setSelectedFile(null);
   };
 
-  const confirmDelete = () => {
+  const confirmDelete = async () => {
     if (!pendingDeleteId) return;
-    setDocuments((prev) => prev.filter((d) => d.id !== pendingDeleteId));
+    const target = documents.find((d) => d.id === pendingDeleteId);
     setPendingDeleteId(null);
+    if (target?.persisted && accessToken) {
+      try {
+        await deletePrivateDocument(accessToken, target.id);
+      } catch (err) {
+        toast.error(err instanceof Error ? err.message : 'Unable to delete document.');
+        return;
+      }
+    }
+    setDocuments((prev) => prev.filter((d) => d.id !== target?.id));
     toast.success('Document removed.');
   };
 
@@ -238,7 +247,7 @@ export function Documents() {
         title="Delete private document"
         message="Remove this private document and its version history?"
         confirmLabel="Yes, delete"
-        onConfirm={confirmDelete}
+        onConfirm={() => void confirmDelete()}
         onCancel={() => setPendingDeleteId(null)}
       />
     </div>

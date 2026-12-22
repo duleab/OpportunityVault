@@ -4,7 +4,7 @@ import toast from 'react-hot-toast';
 import { Check, Plus, RotateCcw, XCircle } from 'lucide-react';
 import { useAuthStore } from '../store/authStore';
 import { fetchOpportunities } from '../services/opportunityService';
-import { fetchV2Tasks, saveV2Task } from '../services/taskService';
+import { fetchV2Tasks, patchV2TaskStatus, saveV2Task } from '../services/taskService';
 import { DEMO_V2_APPLICATIONS } from '../utils/applicationUtils';
 import {
   cancelTaskRecord,
@@ -248,23 +248,48 @@ export function Tasks() {
     );
   };
 
-  const handleComplete = (task: V2TaskRecord) => {
-    const updated = completeTaskRecord(task);
+  // Persist status changes on the server when the V2 backend is available.
+  // The UI only reflects the change after the update is committed, so reminder
+  // suppression is never shown before it actually happened.
+  const applyStatusChange = async (
+    task: V2TaskRecord,
+    nextStatus: V2TaskRecord['status'],
+    localTransform: (t: V2TaskRecord) => V2TaskRecord,
+    successMessage: string
+  ) => {
+    if (!showDemo && backendReady && accessToken && !task.isDemo) {
+      try {
+        const saved = await patchV2TaskStatus(accessToken, task.id, nextStatus);
+        setEffectiveTasks((prev) => prev.map((t) => (t.id === task.id ? saved : t)));
+        toast.success(successMessage);
+      } catch (err) {
+        toast.error(err instanceof Error ? err.message : 'Unable to update task.');
+      }
+      return;
+    }
+    const updated = localTransform(task);
     setEffectiveTasks((prev) => prev.map((t) => (t.id === task.id ? updated : t)));
-    toast.success('Task completed — future reminders suppressed. Application status unchanged.');
+    toast.success(showDemo ? `${successMessage} (DEMO preview only)` : `${successMessage} (session only)`);
   };
 
-  const handleReopen = (task: V2TaskRecord) => {
-    const updated = reopenTaskRecord(task);
-    setEffectiveTasks((prev) => prev.map((t) => (t.id === task.id ? updated : t)));
-    toast.success('Task reopened — applicable future reminders permitted.');
-  };
+  const handleComplete = (task: V2TaskRecord) =>
+    void applyStatusChange(
+      task,
+      'Completed',
+      completeTaskRecord,
+      'Task completed — future reminders suppressed. Application status unchanged.'
+    );
 
-  const handleCancelTask = (task: V2TaskRecord) => {
-    const updated = cancelTaskRecord(task);
-    setEffectiveTasks((prev) => prev.map((t) => (t.id === task.id ? updated : t)));
-    toast.success('Task cancelled and audit entry recorded.');
-  };
+  const handleReopen = (task: V2TaskRecord) =>
+    void applyStatusChange(
+      task,
+      'In Progress',
+      reopenTaskRecord,
+      'Task reopened — applicable future reminders permitted.'
+    );
+
+  const handleCancelTask = (task: V2TaskRecord) =>
+    void applyStatusChange(task, 'Cancelled', cancelTaskRecord, 'Task cancelled and audit entry recorded.');
 
   if (loading) return <LoadingState label="Loading preparation tasks…" rows={5} />;
 
