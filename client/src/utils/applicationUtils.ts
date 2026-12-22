@@ -30,7 +30,17 @@ export function mapLegacyStatusToV2(status: AppStatus): V2ApplicationStatus {
   }
 }
 
-export function mapV2StatusToLegacy(status: V2ApplicationStatus): AppStatus {
+const CLOSED_LEGACY_STATUSES: AppStatus[] = ['ACCEPTED', 'REJECTED', 'WITHDRAWN', 'SKIPPED', 'EXPIRED'];
+
+/**
+ * Maps a V2 status back to the legacy enum.
+ * When the record is already in a closed legacy state (e.g. ACCEPTED), choosing "Closed"
+ * keeps that exact outcome instead of overwriting it with WITHDRAWN.
+ */
+export function mapV2StatusToLegacy(status: V2ApplicationStatus, currentLegacy?: AppStatus): AppStatus {
+  if (status === 'Closed' && currentLegacy && CLOSED_LEGACY_STATUSES.includes(currentLegacy)) {
+    return currentLegacy;
+  }
   switch (status) {
     case 'Discovered':
     case 'Eligibility Review':
@@ -50,6 +60,27 @@ export function mapV2StatusToLegacy(status: V2ApplicationStatus): AppStatus {
     default:
       return 'SAVED';
   }
+}
+
+const SUBMISSION_NOTE_RE = /Submission confirmation reference: (.+?) \| submitted at: (\S+)/;
+
+/** Builds the audit line appended to a legacy record's notes when it is marked Submitted. */
+export function buildSubmissionNote(evidence: SubmissionEvidence): string {
+  const portal = evidence.portalUrl ? ` | portal: ${evidence.portalUrl}` : '';
+  return `Submission confirmation reference: ${evidence.confirmationReference} | submitted at: ${evidence.submittedAt}${portal}`;
+}
+
+export function parseSubmissionEvidenceFromNotes(
+  notes: string | null | undefined
+): Pick<SubmissionEvidence, 'confirmationReference' | 'submittedAt'> | null {
+  if (!notes) return null;
+  // Use the most recent recorded submission line.
+  const lines = notes.split('\n').reverse();
+  for (const line of lines) {
+    const m = line.match(SUBMISSION_NOTE_RE);
+    if (m) return { confirmationReference: m[1].trim(), submittedAt: m[2].trim() };
+  }
+  return null;
 }
 
 export function computeDaysRemaining(deadline: string | null, now: Date = new Date()): number | null {
@@ -76,14 +107,16 @@ export function mapOpportunityToV2Application(
       ? opp.aiExtractedData.sourceTimeZone
       : null;
 
+  const storedRef = parseSubmissionEvidenceFromNotes(opp.notes);
   const submissionEvidence: SubmissionEvidence | null =
     opp.status === 'APPLIED' || opp.status === 'INTERVIEW' || opp.status === 'ACCEPTED'
       ? {
           confirmationReference:
-            typeof opp.aiExtractedData?.confirmationReference === 'string'
+            storedRef?.confirmationReference ??
+            (typeof opp.aiExtractedData?.confirmationReference === 'string'
               ? opp.aiExtractedData.confirmationReference
-              : `Legacy status (${opp.status})`,
-          submittedAt: opp.appliedAt ?? opp.updatedAt,
+              : `Legacy status (${opp.status})`),
+          submittedAt: storedRef?.submittedAt ?? opp.appliedAt ?? opp.updatedAt,
           portalUrl: opp.applicationLink ?? undefined,
         }
       : null;
@@ -107,6 +140,7 @@ export function mapOpportunityToV2Application(
     daysRemaining,
     status: v2Status,
     legacyStatus: opp.status,
+    legacyNotes: opp.notes,
     nextAction:
       v2Status === 'Submitted'
         ? 'Await decision / track portal'

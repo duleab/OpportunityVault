@@ -75,6 +75,8 @@ export interface V2ApplicationRecord {
   daysRemaining: number | null;
   status: V2ApplicationStatus;
   legacyStatus?: AppStatus;
+  /** Notes stored on the legacy opportunity record (used to preserve submission evidence). */
+  legacyNotes?: string | null;
   nextAction: string;
   officialApplicationLink: string | null;
   verificationSourceUrl: string | null;

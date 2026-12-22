@@ -10,6 +10,7 @@ import {
   updateOpportunity,
 } from '../services/opportunityService';
 import {
+  buildSubmissionNote,
   DEMO_V2_APPLICATIONS,
   mapOpportunityToV2Application,
   mapV2StatusToLegacy,
@@ -132,16 +133,33 @@ export function ApplicationDetail() {
     }
 
     if (!accessToken) return;
+
+    const isNewSubmissionEvidence =
+      pendingStatus === 'Submitted' &&
+      Boolean(evidence) &&
+      evidence?.confirmationReference !== record.submissionEvidence?.confirmationReference;
+
+    if (pendingStatus === record.status && !isNewSubmissionEvidence) {
+      toast('Status unchanged — nothing was saved.', { icon: 'ℹ️' });
+      return;
+    }
+
+    const nextLegacyStatus = mapV2StatusToLegacy(pendingStatus, record.legacyStatus);
+    const payload: Record<string, unknown> = { status: nextLegacyStatus };
+    if (isNewSubmissionEvidence && evidence) {
+      // Preserve submission evidence on the existing record so it survives reloads.
+      const existingNotes = record.legacyNotes?.trim() ?? '';
+      payload.notes = [existingNotes, buildSubmissionNote(evidence)].filter(Boolean).join('\n');
+    }
+
     setSavingStatus(true);
     try {
-      const res = await updateOpportunity(accessToken, record.id, {
-        status: mapV2StatusToLegacy(pendingStatus),
-      });
+      const res = await updateOpportunity(accessToken, record.id, payload as never);
       const updated = mapOpportunityToV2Application(res.opportunity);
       setRecord({
         ...updated,
         status: pendingStatus,
-        submissionEvidence: evidence ?? updated.submissionEvidence,
+        submissionEvidence: updated.submissionEvidence ?? evidence,
       });
       toast.success(`Status updated to ${pendingStatus}`);
     } catch (err) {

@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { Opportunity } from '../types/opportunity.types';
 import {
+  buildSubmissionNote,
   DEMO_V2_APPLICATIONS,
   filterAndSortApplications,
   mapLegacyStatusToV2,
   mapOpportunityToV2Application,
+  mapV2StatusToLegacy,
+  parseSubmissionEvidenceFromNotes,
   validateSubmissionTransition,
 } from './applicationUtils';
 
@@ -95,5 +98,28 @@ describe('applicationUtils', () => {
       })
     ).toBeNull();
     expect(validateSubmissionTransition('Drafting', null)).toBeNull();
+  });
+
+  it('keeps an Accepted/Rejected outcome when "Closed" is saved again', () => {
+    expect(mapV2StatusToLegacy('Closed', 'ACCEPTED')).toBe('ACCEPTED');
+    expect(mapV2StatusToLegacy('Closed', 'REJECTED')).toBe('REJECTED');
+    expect(mapV2StatusToLegacy('Closed', 'PLANNING')).toBe('WITHDRAWN');
+    expect(mapV2StatusToLegacy('Submitted', 'PLANNING')).toBe('APPLIED');
+  });
+
+  it('round-trips submission evidence stored in record notes', () => {
+    const note = buildSubmissionNote({ confirmationReference: 'PORTAL-2026-9041', submittedAt: '2026-12-18T10:00' });
+    const notes = `Earlier note\n${note}`;
+    expect(parseSubmissionEvidenceFromNotes(notes)).toEqual({
+      confirmationReference: 'PORTAL-2026-9041',
+      submittedAt: '2026-12-18T10:00',
+    });
+
+    const mapped = mapOpportunityToV2Application(
+      makeOpp({ status: 'APPLIED', notes }),
+      new Date('2026-12-18T00:00:00Z')
+    );
+    expect(mapped.submissionEvidence?.confirmationReference).toBe('PORTAL-2026-9041');
+    expect(mapped.legacyNotes).toBe(notes);
   });
 });
