@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { Sparkles, ChevronDown, PenLine } from 'lucide-react';
@@ -40,7 +40,6 @@ export function Add() {
 
   const handleExtract = async () => {
     await extract(text, aiProvider, imageBase64 || undefined);
-    setDuplicates({});
     setDuplicateResolved({});
   };
 
@@ -63,11 +62,24 @@ export function Add() {
     setDuplicates(results);
   }, [accessToken]);
 
-  // Check duplicates whenever extractions update
-  const prevExtrLen = extractions.length;
-  if (extractions.length > 0 && extractions.length !== prevExtrLen) {
-    void checkForDuplicates(extractions);
-  }
+  // Check duplicates whenever the set of extracted names changes.
+  // (The previous inline check compared a value with itself and never ran.)
+  const extractionNamesKey = useMemo(
+    () => extractions.map((ex) => ex.name ?? '').join('\u0000'),
+    [extractions]
+  );
+  useEffect(() => {
+    if (extractions.length === 0) {
+      setDuplicates({});
+      return;
+    }
+    // Debounce so editing a name does not fire a request per keystroke.
+    const timer = setTimeout(() => {
+      void checkForDuplicates(extractions);
+    }, 500);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [extractionNamesKey, checkForDuplicates]);
 
   const handleSave = async (index: number) => {
     if (!accessToken) return;

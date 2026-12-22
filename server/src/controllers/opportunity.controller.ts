@@ -11,13 +11,21 @@ import { serializeOpportunity } from '../utils/serializeOpportunity.js';
 import type { ExtractedData } from '../types/index.js';
 import { calculateUrgency } from '../utils/urgencyCalculator.js';
 import { sortOpportunities } from '../utils/opportunitySort.js';
-import { decryptSecretRecord } from '../utils/secretCrypto.js';
-import { env } from '../config/env.js';
+import { readUserApiKeys } from '../utils/apiKeyVault.js';
 
 const VALID_TYPES = new Set<string>([
   'SCHOLARSHIP', 'FELLOWSHIP', 'GRANT', 'JOB', 'INTERNSHIP', 'RESEARCH',
   'SUMMER_PROGRAM', 'COMPETITION', 'CONFERENCE', 'VOLUNTEER', 'EXCHANGE', 'TRAINING', 'OTHER'
 ]);
+
+const VALID_APP_STATUSES = new Set<string>([
+  'SAVED', 'PLANNING', 'IN_PROGRESS', 'APPLIED', 'INTERVIEW',
+  'ACCEPTED', 'REJECTED', 'WITHDRAWN', 'SKIPPED', 'EXPIRED',
+]);
+
+export function isValidAppStatus(val: unknown): val is AppStatus {
+  return typeof val === 'string' && VALID_APP_STATUSES.has(val);
+}
 
 function parseSafeType(val: unknown): OpportunityType {
   if (!val) return 'OTHER' as OpportunityType;
@@ -90,7 +98,7 @@ export const extractPreview = asyncHandler(async (req: AuthRequest, res: Respons
   let userApiKeys: Record<string, string> = {};
   if (user?.apiKeys) {
     try {
-      userApiKeys = decryptSecretRecord(user.apiKeys, env.jwtRefreshSecret);
+      userApiKeys = readUserApiKeys(user.apiKeys);
     } catch {
       // Ignore
     }
@@ -191,9 +199,9 @@ export const listOpportunities = asyncHandler(async (req: AuthRequest, res: Resp
   if (urgency) where.urgencyLevel = urgency;
   if (search) {
     where.OR = [
-      { name: { contains: search } },
-      { organization: { contains: search } },
-      { description: { contains: search } },
+      { name: { contains: search, mode: 'insensitive' } },
+      { organization: { contains: search, mode: 'insensitive' } },
+      { description: { contains: search, mode: 'insensitive' } },
     ];
   }
 
@@ -255,6 +263,7 @@ export const updateOpportunity = asyncHandler(async (req: AuthRequest, res: Resp
 
   if (body.type) updateData.type = parseSafeType(body.type);
   if (body.status) {
+    if (!isValidAppStatus(body.status)) throw new AppError(400, 'Invalid application status');
     updateData.status = body.status;
     if (body.status === 'APPLIED') updateData.appliedAt = new Date();
   }
@@ -317,8 +326,12 @@ export const getUpcoming = asyncHandler(async (req: AuthRequest, res: Response) 
 });
 
 export const bulkStatus = asyncHandler(async (req: AuthRequest, res: Response) => {
-  const { ids, status } = req.body as { ids?: string[]; status?: AppStatus };
-  if (!ids?.length || !status) throw new AppError(400, 'ids and status required');
+  const { ids, status } = req.body as { ids?: unknown; status?: unknown };
+  if (!Array.isArray(ids) || ids.length === 0 || !status) throw new AppError(400, 'ids and status required');
+  if (ids.length > 500 || !ids.every((id) => typeof id === 'string' && id.length > 0)) {
+    throw new AppError(400, 'ids must be a list of up to 500 opportunity IDs');
+  }
+  if (!isValidAppStatus(status)) throw new AppError(400, 'Invalid application status');
 
   const isSettled = ['APPLIED', 'ACCEPTED', 'REJECTED', 'WITHDRAWN', 'SKIPPED'].includes(status);
   await prisma.opportunity.updateMany({

@@ -7,6 +7,18 @@ import {
   sendWeeklySummary,
 } from './notification.service.js';
 
+/**
+ * Builds a deadline notification title that matches the real number of days left.
+ * Only a deadline falling today is described as "today".
+ */
+export function buildDeadlineTitle(name: string, daysLeft: number): string {
+  if (daysLeft <= 0) return `🚨 URGENT: Deadline TODAY — ${name}`;
+  if (daysLeft === 1) return `🚨 URGENT: Deadline TOMORROW — ${name}`;
+  if (daysLeft <= 2) return `🚨 URGENT: ${daysLeft} days left — ${name}`;
+  if (daysLeft <= 7) return `⚠️ Deadline Soon (${daysLeft} days): ${name}`;
+  return `📅 Upcoming (${daysLeft} days): ${name}`;
+}
+
 export async function runDeadlineMonitor(): Promise<void> {
   const now = new Date();
   const allActive = await prisma.opportunity.findMany({
@@ -30,12 +42,7 @@ export async function runDeadlineMonitor(): Promise<void> {
 
     if (shouldNotify && !alreadyNotified) {
       const priority = daysLeft <= 2 ? 'urgent' : daysLeft <= 7 ? 'high' : 'default';
-      const title =
-        daysLeft <= 2
-          ? `🚨 URGENT: Apply TODAY — ${opp.name}`
-          : daysLeft <= 7
-            ? `⚠️ Deadline Soon: ${opp.name}`
-            : `📅 Upcoming: ${opp.name}`;
+      const title = buildDeadlineTitle(opp.name, daysLeft);
 
       await sendNotification({
         topic: user.ntfyTopic,

@@ -1,9 +1,14 @@
-const NOW = new Date();
-const CURRENT_YEAR = NOW.getFullYear();
-const CURRENT_MONTH = NOW.toLocaleString('en-US', { month: 'long' });
-const TODAY_ISO = NOW.toISOString().split('T')[0];
+/**
+ * Builds the extraction prompt using the date at call time.
+ * (Previously the date was captured once at server start, so a long-running
+ * server gave the AI a stale "today" and wrong default deadline years.)
+ */
+export function getMasterExtractionPrompt(now: Date = new Date()): string {
+  const CURRENT_YEAR = now.getFullYear();
+  const CURRENT_MONTH = now.toLocaleString('en-US', { month: 'long' });
+  const TODAY_ISO = now.toISOString().split('T')[0];
 
-export const MASTER_EXTRACTION_PROMPT = `You are an expert opportunity data extractor with deep knowledge of scholarships, fellowships, jobs, internships, and academic programs worldwide.
+  return `You are an expert opportunity data extractor with deep knowledge of scholarships, fellowships, jobs, internships, and academic programs worldwide.
 
 Today's date is: ${TODAY_ISO} (${CURRENT_MONTH} ${CURRENT_YEAR})
 
@@ -61,7 +66,8 @@ Return this EXACT JSON structure:
 Raw text to extract from:
 
 `;
+}
 
-export function buildPrompt(rawText: string): string {
-  return `${MASTER_EXTRACTION_PROMPT}${rawText}`;
+export function buildPrompt(rawText: string, now: Date = new Date()): string {
+  return `${getMasterExtractionPrompt(now)}${rawText}`;
 }
