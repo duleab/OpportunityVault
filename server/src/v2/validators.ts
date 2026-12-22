@@ -82,7 +82,8 @@ export const updateApplicationStatusSchema = z
   });
 
 export const createTaskSchema = z.object({
-  applicationId: z.string().uuid(),
+  // V2 application UUID or an existing (legacy) opportunity ID owned by the user
+  applicationId: z.string().min(1, 'Every task must reference a valid parent Application ID.').max(100),
   legacyTaskId: z.string().min(1).optional().nullable(),
   requirementType: z.string().min(1).max(120),
   description: z.string().min(2).max(1000),
@@ -107,28 +108,73 @@ export const updateTaskSchema = z.object({
   notes: z.string().max(4000).optional().nullable(),
 });
 
+const optionalText = (max: number) => z.string().max(max).optional().default('');
+
 export const profileUpsertSchema = z.object({
   personal: z.object({
-    fullName: z.string().max(200).default(''),
-    nationality: z.string().max(120).default(''),
-    residenceCountry: z.string().max(120).default(''),
-    contactDetails: z.string().max(500).default(''),
+    fullName: optionalText(200),
+    nationality: optionalText(120),
+    residenceCountry: optionalText(120),
+    contactDetails: optionalText(500),
     preferredTimeZone: z.string().max(80).default('Asia/Jakarta'),
   }),
+  education: z
+    .array(
+      z.object({
+        id: z.string().max(100).optional(),
+        institution: z.string().min(1, 'Education institution is required.').max(250),
+        degree: optionalText(200),
+        discipline: optionalText(200),
+        graduationDate: optionalText(30),
+        gpa: optionalText(30),
+        gradingScale: optionalText(30),
+        evidenceTier: z.string().max(80).default('User-provided statement'),
+      })
+    )
+    .default([]),
   research: z.object({
     researchInterests: z.array(z.string().max(120)).default([]),
     technicalSkills: z.array(z.string().max(120)).default([]),
     programmingLanguages: z.array(z.string().max(80)).default([]),
-    experienceSummary: z.string().max(5000).default(''),
-    portfolioLinks: z.array(z.string().url()).default([]),
+    experienceSummary: optionalText(5000),
+    portfolioLinks: z
+      .array(z.string().url('Portfolio and project links must be valid URLs (https://...).'))
+      .default([]),
+    publications: z
+      .array(
+        z.object({
+          id: z.string().max(100).optional(),
+          title: z.string().min(1, 'Publication title is required.').max(500),
+          venue: optionalText(300),
+          doi: optionalText(200),
+          authorshipRole: optionalText(120),
+          year: optionalText(10),
+        })
+      )
+      .default([]),
   }),
   languages: z
     .array(
       z.object({
+        id: z.string().max(100).optional(),
         testName: z.string().min(1).max(120),
-        score: z.string().max(60).optional().default(''),
-        cefrLevel: z.string().max(20).optional().default(''),
+        score: optionalText(60),
+        cefrLevel: optionalText(20),
+        testDate: optionalText(30),
+        validity: optionalText(30),
         evidenceTier: z.string().max(80).default('User-provided statement'),
+      })
+    )
+    .default([]),
+  references: z
+    .array(
+      z.object({
+        id: z.string().max(100).optional(),
+        name: z.string().min(1).max(200),
+        institution: optionalText(250),
+        role: optionalText(200),
+        email: optionalText(250),
+        consentStatus: z.enum(['Confirmed', 'Pending', 'Declined']).default('Pending'),
       })
     )
     .default([]),

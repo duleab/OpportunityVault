@@ -22,7 +22,10 @@ function createMockDb(overrides: Record<string, unknown> = {}): PrismaClient {
       update: vi.fn().mockResolvedValue({ id: 'app-uuid-1', status: 'Submitted', submissionConfirmed: true }),
     },
     applicationStatusHistory: { create: vi.fn().mockResolvedValue({ id: 'hist-1' }) },
-    auditEvent: { create: vi.fn().mockResolvedValue({ id: 'audit-1' }) },
+    auditEvent: {
+      create: vi.fn().mockResolvedValue({ id: 'audit-1' }),
+      findMany: vi.fn().mockResolvedValue([]),
+    },
     task: {
       findFirst: vi.fn().mockResolvedValue(null),
       create: vi.fn().mockResolvedValue({ id: 'task-uuid-1', status: 'Not Started', deadlineKind: 'Internal' }),
