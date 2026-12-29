@@ -38,11 +38,15 @@
 - `442b89d` **V2 API contracts:** `/api/v2/tasks` accepts existing opportunity IDs as parents (creates exactly one linked V2 application per opportunity, owner-checked) and returns the client task shape with audit history; `/api/v2/profile` persists education, publications, languages, references and encrypted contact details and returns the client shape; documents return client shape; settings never report untested integrations as "Connected"; the notifications toggle now persists.
 - `f8f8200` **Client:** Complete / Reopen / Cancel on `/tasks` are saved to the server and shown only after commit; deleting a server-stored document deletes it on the server.
 - `2dc3f50` **Applications:** saving "Closed" no longer overwrites Accepted/Rejected with Withdrawn; Submitted confirmation reference and timestamp are preserved on the record; unchanged status saves are skipped.
+- `838da12` **Server lifecycle:** hardened `server/src/index.ts` with `unhandledRejection`/`uncaughtException` logging, `server.on('error')`, graceful `SIGTERM`/`SIGINT` HTTP + Prisma shutdown, and `/api/health` lifecycle test.
+- `5e62688` **Input validation & R2 cleanup:** added Zod schema validation (`parseSaveExtractedPayload`) on `POST /api/extract/save` (R5) and daily `pruneExpiredRefreshTokens()` cleanup (R2).
+- `d4a88e2` **AI provider privacy (R4):** required explicit `allowFallback: true` opt-in (`resolveProviderChain` + `/add` checkbox) before falling back across AI providers when a specific provider is selected.
+- `533b267` **Reminder delivery tracking (R8):** `sendNotification` returns delivery status and `runDeadlineMonitor` calls `markNotified` only on confirmed ntfy delivery.
 
 ### Verification (2026-12-29)
-- `npm test`: **30 test files passed, 113 tests passed**
+- `npm test`: **34 test files passed, 120 tests passed**
 - `npm run build`: **PASS** (server `tsc` + client `tsc --noEmit && vite build`)
 
 ### Open Items
-- **R10 (deployment):** `render.yaml` runs `prisma migrate deploy` on every start, so the V2 migration may already have been applied to production by an automatic deploy. Check Render.
-- Live `/api/v2/analyze` worker, private object storage for document files, Telegram adapter, scheduler move off Render free tier, Google Sheets read-only importer, full Zod validation for `saveExtracted` (R5), fallback opt-in (R4), HttpOnly refresh cookies (R7), atomic reminder claims (R8).
+- **R10 (Render deployment & exit-1 investigation):** `https://opportunityvault.onrender.com/api/health` timed out at 65s during inspection and Render dashboard logs (`dashboard.render.com/web/srv-d8prd9cm0tmc73b5pmpg/logs`) require user login. Confirm Render logs (`npx prisma migrate deploy`, `DIRECT_URL` env var, or runtime trace) after recent deploys.
+- Live `/api/v2/analyze` worker, private object storage for document files, Telegram adapter, scheduler move off Render free tier, Google Sheets read-only importer, HttpOnly refresh cookies (R7), multi-instance atomic reminder claims (R8).
