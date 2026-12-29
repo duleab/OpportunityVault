@@ -31,3 +31,18 @@
 - `npm exec -w server -- prisma validate` & `npm run prisma:generate -w server`: **PASS**
 - `npm test` (`vitest run --pool=threads --no-file-parallelism`): **27 test files passed, 97 tests passed**
 - `npm run build` (`server` `tsc` + `client` `tsc --noEmit && vite build`): **PASS** (zero warnings/errors; zero production DB writes)
+
+### Phase 6 — Fix Pass (2026-12-22 / 2026-12-29)
+- `b8f3222` **Security:** refresh tokens stored as SHA-256 digests (legacy sessions still work once, then rotate); optional `API_KEYS_ENCRYPTION_SECRET` with automatic re-encryption on login (R2, R3).
+- `47ecbe5` **Legacy bugs:** `/add` duplicate check now actually runs (debounced); extraction prompt uses today's date per request; ntfy titles only say "TODAY" when the deadline is today; case-insensitive opportunity search; unknown statuses rejected in `updateOpportunity` / `bulkStatus`.
+- `442b89d` **V2 API contracts:** `/api/v2/tasks` accepts existing opportunity IDs as parents (creates exactly one linked V2 application per opportunity, owner-checked) and returns the client task shape with audit history; `/api/v2/profile` persists education, publications, languages, references and encrypted contact details and returns the client shape; documents return client shape; settings never report untested integrations as "Connected"; the notifications toggle now persists.
+- `f8f8200` **Client:** Complete / Reopen / Cancel on `/tasks` are saved to the server and shown only after commit; deleting a server-stored document deletes it on the server.
+- `2dc3f50` **Applications:** saving "Closed" no longer overwrites Accepted/Rejected with Withdrawn; Submitted confirmation reference and timestamp are preserved on the record; unchanged status saves are skipped.
+
+### Verification (2026-12-29)
+- `npm test`: **30 test files passed, 113 tests passed**
+- `npm run build`: **PASS** (server `tsc` + client `tsc --noEmit && vite build`)
+
+### Open Items
+- **R10 (deployment):** `render.yaml` runs `prisma migrate deploy` on every start, so the V2 migration may already have been applied to production by an automatic deploy. Check Render.
+- Live `/api/v2/analyze` worker, private object storage for document files, Telegram adapter, scheduler move off Render free tier, Google Sheets read-only importer, full Zod validation for `saveExtracted` (R5), fallback opt-in (R4), HttpOnly refresh cookies (R7), atomic reminder claims (R8).
