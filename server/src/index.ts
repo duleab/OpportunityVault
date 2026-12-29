@@ -12,6 +12,7 @@ import v2Routes from './v2/routes/v2.routes.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { startDeadlineMonitor } from './jobs/deadlineMonitor.js';
 import { env } from './config/env.js';
+import { prisma } from './lib/prisma.js';
 
 const app = express();
 
@@ -41,10 +42,39 @@ app.use('/api/v2', v2Routes);
 
 app.use(errorHandler);
 
-startDeadlineMonitor();
+if (!process.env.VITEST) {
+  process.on('unhandledRejection', (reason) => {
+    console.error('[fatal] Unhandled promise rejection:', reason);
+    process.exitCode = 1;
+  });
 
-app.listen(env.port, () => {
-  console.log(`OpportunityVault API running on http://localhost:${env.port}`);
-});
+  process.on('uncaughtException', (err) => {
+    console.error('[fatal] Uncaught exception:', err);
+    process.exit(1);
+  });
+
+  startDeadlineMonitor();
+
+  const server = app.listen(env.port, () => {
+    console.log(`OpportunityVault API running on http://localhost:${env.port}`);
+  });
+
+  server.on('error', (err) => {
+    console.error('[fatal] HTTP server error:', err);
+    process.exit(1);
+  });
+
+  const shutdown = (signal: string) => {
+    console.log(`[shutdown] Received ${signal}, closing HTTP server...`);
+    server.close(() => {
+      void prisma.$disconnect().finally(() => process.exit(0));
+    });
+    // Force exit if connections hang beyond 10s during platform restarts
+    setTimeout(() => process.exit(1), 10_000).unref();
+  };
+
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
+  process.on('SIGINT', () => shutdown('SIGINT'));
+}
 
 export default app;
