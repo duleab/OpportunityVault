@@ -80,12 +80,13 @@ export async function extractOpportunity(
   token: string,
   rawText: string,
   provider?: string,
-  imageBase64?: string
+  imageBase64?: string,
+  allowFallback?: boolean
 ): Promise<ExtractionResult> {
   return apiRequest('/extract', {
     method: 'POST',
     token,
-    body: JSON.stringify({ rawText, provider, imageBase64 }),
+    body: JSON.stringify({ rawText, provider, imageBase64, allowFallback }),
   });
 }
 

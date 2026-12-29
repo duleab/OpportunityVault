@@ -101,20 +101,30 @@ export function postProcessExtraction(data: ExtractedData, rawText: string): {
   return { extracted: processed, lowConfidenceFields, warning };
 }
 
+export function resolveProviderChain(
+  preferredProvider?: string,
+  allowFallback: boolean = !preferredProvider
+): string[] {
+  if (!preferredProvider) return [...FALLBACK_CHAIN];
+  return allowFallback
+    ? [preferredProvider, ...FALLBACK_CHAIN.filter((p) => p !== preferredProvider)]
+    : [preferredProvider];
+}
+
 export async function extractWithFallback(
   rawText: string,
   preferredProvider?: string,
   imageBase64?: string,
-  userApiKeys?: Record<string, string>
+  userApiKeys?: Record<string, string>,
+  allowFallback?: boolean
 ): Promise<{
   extractions: ExtractedData[];
   provider: string;
   lowConfidenceFieldsList: string[][];
   warnings: (string | null)[];
 }> {
-  const chain = preferredProvider
-    ? [preferredProvider, ...FALLBACK_CHAIN.filter((p) => p !== preferredProvider)]
-    : [...FALLBACK_CHAIN];
+  const effectiveFallback = allowFallback ?? !preferredProvider;
+  const chain = resolveProviderChain(preferredProvider, effectiveFallback);
 
   let lastError: Error | null = null;
 

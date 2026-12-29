@@ -11,7 +11,12 @@ export function useExtraction() {
   const { setExtractions, setLowConfidenceList, clearExtractions } = useOpportunityStore();
   const [loading, setLoading] = useState(false);
 
-  const extract = async (rawText: string, provider?: string, imageBase64?: string) => {
+  const extract = async (
+    rawText: string,
+    provider?: string,
+    imageBase64?: string,
+    allowFallback?: boolean
+  ) => {
     if (!accessToken) return;
     if (!rawText.trim() && !imageBase64) {
       toast.error('Paste some text or provide an image first');
@@ -19,7 +24,13 @@ export function useExtraction() {
     }
     setLoading(true);
     try {
-      const result = await extractOpportunity(accessToken, rawText, provider ?? aiProvider, imageBase64);
+      const result = await extractOpportunity(
+        accessToken,
+        rawText,
+        provider ?? aiProvider,
+        imageBase64,
+        allowFallback
+      );
       setExtractions(result.extractions, rawText);
       setLowConfidenceList(result.lowConfidenceFieldsList, result.warnings);
       

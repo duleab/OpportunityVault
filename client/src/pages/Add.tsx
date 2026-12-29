@@ -32,6 +32,7 @@ export function Add() {
 
   const [text, setText] = useState(rawText);
   const [imageBase64, setImageBase64] = useState<string | null>(null);
+  const [allowFallback, setAllowFallback] = useState(false);
   const { loading, extract } = useExtraction();
   const [savingIndex, setSavingIndex] = useState<number | null>(null);
   // Duplicate state per extraction index
@@ -39,7 +40,7 @@ export function Add() {
   const [duplicateResolved, setDuplicateResolved] = useState<Record<number, boolean>>({});
 
   const handleExtract = async () => {
-    await extract(text, aiProvider, imageBase64 || undefined);
+    await extract(text, aiProvider, imageBase64 || undefined, allowFallback);
     setDuplicateResolved({});
   };
 
@@ -189,6 +190,15 @@ export function Add() {
                 {loading ? 'Extracting…' : 'Extract with AI'}
               </button>
             </div>
+            <label className="mt-3 flex items-start gap-2 text-xs text-[#64748B] cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={allowFallback}
+                onChange={(e) => setAllowFallback(e.target.checked)}
+                className="mt-0.5 h-3.5 w-3.5 rounded border-[#CBD5E1] text-accent focus:ring-accent"
+              />
+              <span>Allow fallback to other configured AI providers if the selected provider fails</span>
+            </label>
           </div>
         </div>
 

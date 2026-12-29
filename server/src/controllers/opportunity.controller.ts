@@ -93,7 +93,12 @@ function buildOpportunityData(
 }
 
 export const extractPreview = asyncHandler(async (req: AuthRequest, res: Response) => {
-  const { rawText, provider, imageBase64 } = req.body as { rawText?: string; provider?: string; imageBase64?: string };
+  const { rawText, provider, imageBase64, allowFallback } = req.body as {
+    rawText?: string;
+    provider?: string;
+    imageBase64?: string;
+    allowFallback?: boolean;
+  };
   if (!rawText?.trim() && !imageBase64) throw new AppError(400, 'rawText or image is required');
 
   const user = await prisma.user.findUnique({ where: { id: req.user!.userId } });
@@ -106,7 +111,13 @@ export const extractPreview = asyncHandler(async (req: AuthRequest, res: Respons
     }
   }
 
-  const result = await extractWithFallback(rawText || 'Extract data from the image.', provider, imageBase64, userApiKeys);
+  const result = await extractWithFallback(
+    rawText || 'Extract data from the image.',
+    provider,
+    imageBase64,
+    userApiKeys,
+    provider ? allowFallback === true : undefined
+  );
   res.json({
     extractions: result.extractions,
     provider: result.provider,
