@@ -44,7 +44,7 @@ export async function runDeadlineMonitor(): Promise<void> {
       const priority = daysLeft <= 2 ? 'urgent' : daysLeft <= 7 ? 'high' : 'default';
       const title = buildDeadlineTitle(opp.name, daysLeft);
 
-      await sendNotification({
+      const delivered = await sendNotification({
         topic: user.ntfyTopic,
         title,
         message: buildDeadlineMessage(opp, daysLeft),
@@ -54,8 +54,14 @@ export async function runDeadlineMonitor(): Promise<void> {
         serverUrl: user.ntfyServerUrl,
       });
 
-      const urgencyLevel = daysLeft <= 2 ? 'critical' : daysLeft <= 7 ? 'high' : 'medium';
-      await markNotified(opp.id, daysLeft, urgencyLevel);
+      if (delivered) {
+        const urgencyLevel = daysLeft <= 2 ? 'critical' : daysLeft <= 7 ? 'high' : 'medium';
+        try {
+          await markNotified(opp.id, daysLeft, urgencyLevel);
+        } catch (err) {
+          console.error(`[cron] Failed to mark opportunity ${opp.id} as notified:`, err);
+        }
+      }
     }
   }
 

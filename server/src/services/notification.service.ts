@@ -18,7 +18,7 @@ export interface SendNotificationParams {
   serverUrl?: string;
 }
 
-export async function sendNotification(params: SendNotificationParams): Promise<void> {
+export async function sendNotification(params: SendNotificationParams): Promise<boolean> {
   try {
     const server = normalizeNotificationServerUrl(params.serverUrl || env.ntfyDefaultServer);
     await axios.post(`${server}/${params.topic}`, params.message, {
@@ -31,8 +31,10 @@ export async function sendNotification(params: SendNotificationParams): Promise<
       },
       timeout: 10000,
     });
+    return true;
   } catch (err) {
     console.warn('⚠️ Non-fatal: Failed to send ntfy notification:', err instanceof Error ? err.message : err);
+    return false;
   }
 }
 
