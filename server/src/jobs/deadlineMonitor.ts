@@ -1,5 +1,6 @@
 import cron from 'node-cron';
 import { runDeadlineMonitor, sendWeeklySummary } from '../services/deadline.service.js';
+import { pruneExpiredRefreshTokens } from '../services/auth.service.js';
 
 export function startDeadlineMonitor(): void {
   cron.schedule('0 9 * * *', async () => {
@@ -8,6 +9,13 @@ export function startDeadlineMonitor(): void {
       await runDeadlineMonitor();
     } catch (err) {
       console.error('[cron] Deadline monitor failed:', err);
+    }
+
+    try {
+      const pruned = await pruneExpiredRefreshTokens();
+      if (pruned > 0) console.log(`[cron] Pruned ${pruned} expired refresh tokens`);
+    } catch (err) {
+      console.error('[cron] Refresh token pruning failed:', err);
     }
   });
 

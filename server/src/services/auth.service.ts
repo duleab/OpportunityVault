@@ -51,6 +51,13 @@ export async function revokeRefreshToken(token: string): Promise<void> {
   await prisma.refreshToken.deleteMany({ where: { token: { in: [hashTokenDigest(token), token] } } });
 }
 
+export async function pruneExpiredRefreshTokens(now: Date = new Date()): Promise<number> {
+  const result = await prisma.refreshToken.deleteMany({
+    where: { expiresAt: { lt: now } },
+  });
+  return result.count;
+}
+
 export function serializeUser(user: {
   id: string;
   email: string;

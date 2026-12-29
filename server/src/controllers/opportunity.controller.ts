@@ -12,6 +12,7 @@ import type { ExtractedData } from '../types/index.js';
 import { calculateUrgency } from '../utils/urgencyCalculator.js';
 import { sortOpportunities } from '../utils/opportunitySort.js';
 import { readUserApiKeys } from '../utils/apiKeyVault.js';
+import { parseSaveExtractedPayload } from '../utils/extractSaveValidator.js';
 
 const VALID_TYPES = new Set<string>([
   'SCHOLARSHIP', 'FELLOWSHIP', 'GRANT', 'JOB', 'INTERNSHIP', 'RESEARCH',
@@ -55,7 +56,8 @@ function buildOpportunityData(
   const merged = { ...extracted, ...userEdits };
   const deadline = parseSafeDate(merged.deadline);
   const startDate = parseSafeDate(merged.startDate);
-  const status = String((merged as Record<string, unknown>).status ?? 'SAVED');
+  const rawStatus = String((merged as Record<string, unknown>).status ?? 'SAVED');
+  const status: AppStatus = isValidAppStatus(rawStatus) ? rawStatus : 'SAVED';
   const urgency = calculateUrgency(deadline, status);
 
   return {
@@ -157,15 +159,18 @@ export const checkDuplicate = asyncHandler(async (req: AuthRequest, res: Respons
 
 export const saveExtracted = asyncHandler(async (req: AuthRequest, res: Response) => {
   const userId = req.user!.userId;
-  const { extracted, rawText, userEdits } = req.body as {
-    extracted?: ExtractedData;
-    rawText?: string;
-    userEdits?: Record<string, unknown>;
-  };
+  let payload: ReturnType<typeof parseSaveExtractedPayload>;
+  try {
+    payload = parseSaveExtractedPayload(req.body);
+  } catch (err) {
+    const message =
+      err && typeof err === 'object' && 'issues' in err && Array.isArray((err as { issues: { message?: string }[] }).issues)
+        ? (err as { issues: { message?: string }[] }).issues[0]?.message ?? 'Invalid save payload'
+        : 'extracted and rawText are required';
+    throw new AppError(400, message);
+  }
 
-  if (!extracted || !rawText) throw new AppError(400, 'extracted and rawText are required');
-
-  const data = buildOpportunityData(extracted, rawText, userEdits);
+  const data = buildOpportunityData(payload.extracted, payload.rawText, payload.userEdits);
   const opp = await prisma.opportunity.create({ data: { ...data, userId } });
 
   await notifyNewOpportunity(userId, opp);
